@@ -118,6 +118,8 @@
     .agcell{min-height:56px;border:1px solid var(--line);border-radius:10px;padding:3px;background:#fff;cursor:pointer;min-width:0}.agcell.other{opacity:.45}.agcell.today{border-color:#2866a5}.agcell.sel{background:#e8f1fb;box-shadow:0 0 0 2px #2866a5}
     .agnum{font-size:12px;font-weight:600}.agdots{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}.agdots .agdot{width:8px;height:8px;margin:0}
     .agdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 0}.agpick{padding:7px 12px;border-radius:99px;border:2px solid;font-size:14px}
+    #cardOv{position:fixed;inset:0;background:#fff;z-index:200;overflow:auto;padding:16px;color:#111}#cardOv table{width:100%;border-collapse:collapse}#cardOv td{border-bottom:1px solid #ccc;padding:7px 4px;vertical-align:top}
+    @media print{body>*:not(#cardOv){display:none!important}#cardOv{position:static;overflow:visible;padding:0}#cardOv .noprint{display:none!important}}
   </style>
 </head>
 <body>
@@ -206,11 +208,17 @@
       <div class="card"><h2 style="margin:0 0 4px">🐾 Huisdieren</h2>
         <p class="small">Voeg een huisdier toe met zijn verzorgingstaken. De taken komen automatisch in de agenda, bij het gezinslid dat er verantwoordelijk voor is. Je kunt ook laten wisselen per dag of per week.</p>
         <div id="petBox"></div></div>
+      <div class="card" style="margin-top:12px"><h2 style="margin:0 0 4px">📌 Prikbord</h2>
+        <p class="small">Vaste gezinsinfo op één plek. Pin een notitie vast om hem in het Vandaag-blok te zien.</p><div id="noteBox"></div></div>
+      <div class="card" style="margin-top:12px"><h2 style="margin:0 0 4px">🏖️ Vakanties</h2>
+        <p class="small">Eén periode waarin school, BSO, VSO of werk vrij zijn. Die afspraken verdwijnen dan automatisch uit de agenda en tellen niet meer mee voor late dagen.</p><div id="vacBox"></div></div>
+      <div class="card" style="margin-top:12px"><h2 style="margin:0 0 4px">🧹 Klusjes en sterren</h2>
+        <p class="small">Vaste klusjes voor Naomi en Xander (of wie je maar wilt), eventueel wisselend per dag of week. Ze staan in het Vandaag-blok; afvinken geeft sterren.</p><div id="choreBox"></div></div>
       <div class="card" id="bkBox" style="margin-top:12px"><h3 style="margin:0 0 6px">💾 Back-up</h3>
         <p class="small">Download alles (lijsten, historie, gerechten, standaardlijst, planner, agenda en zuurdesemrecepten) als één bestand op dit apparaat. Handig om een keer per maand te doen, los van Supabase.</p>
         <p class="small" id="bkLast"></p><div class="row" style="gap:8px;margin-top:8px"><button class="primary" id="bkDo" style="flex:1">Back-up downloaden</button><button class="secondary" id="bkRestore" style="flex:1">Terugzetten…</button></div>
         <input type="file" id="bkFile" accept=".json,application/json" class="hidden"><div class="small" id="bkMsg" style="margin-top:8px"></div></div>
-      <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">ℹ️ App</h3><p class="small" id="setVer"></p>
+      <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">ℹ️ App</h3><p class="small" id="setVer"></p><p class="small">📱 Als app gebruiken: iPhone: Deel-knop in Safari → “Zet op beginscherm”. Android: menu in Chrome → “Toevoegen aan startscherm”.</p>
         <button class="secondary" id="setReset">Cache wissen en opnieuw laden</button></div>
     </section>
     <section id="petPage" class="hidden"><div class="card" id="petPageBox"></div></section>
@@ -244,10 +252,43 @@
   <label>Stappen, één per regel: titel; minuten; oven (mag leeg); uitleg<br>Minuten mag ook als 2:30 (uren:minuten).</label><textarea id="sdoSteps" rows="9" style="font:13px/1.4 ui-monospace,monospace"></textarea>
   <div id="sdoMsg" class="small" style="color:#b34d4d;margin-top:6px"></div>
   <div class="row" style="margin-top:14px"><button class="danger hidden" id="sdoDel">Wissen</button><button class="secondary" id="sdoCancel" style="flex:1">Annuleren</button><button class="primary" id="sdoSave" style="flex:1">Opslaan</button></div></dialog>
+<div id="cardOv" class="hidden"><div class="noprint row" style="gap:8px;margin-bottom:12px"><button class="primary" id="cardPrint" style="flex:1">🖨️ Afdrukken</button><button class="secondary" id="cardClose" style="flex:1">Sluiten</button></div><div id="cardBody"></div></div>
+<dialog id="vacDlg"><h3 id="vacTitle" style="margin:0 0 6px">Vakantie</h3>
+  <label>Naam</label><input id="vacName" placeholder="Bijv. Zomervakantie">
+  <div class="row" style="gap:8px"><div style="flex:1"><label>Van</label><input id="vacFrom" type="date"></div><div style="flex:1"><label>Tot en met</label><input id="vacTo" type="date"></div></div>
+  <label>Voor wie</label><div id="vacWho" class="row" style="flex-wrap:wrap;gap:8px"></div>
+  <label>Wat is er vrij (valt weg in de agenda)</label><div id="vacKinds" class="row" style="flex-wrap:wrap;gap:8px"></div>
+  <p class="small" style="margin:6px 0 0">Alleen afspraken van dit soort verdwijnen in deze periode. Huisdiertaken en klusjes blijven gewoon staan.</p>
+  <div id="vacMsg" class="small" style="color:#b34d4d;margin-top:6px"></div>
+  <div class="row" style="margin-top:14px"><button class="danger hidden" id="vacDel">Wissen</button><button class="secondary" id="vacCancel" style="flex:1">Annuleren</button><button class="primary" id="vacSave" style="flex:1">Opslaan</button></div></dialog>
+<dialog id="chDlg"><h3 id="chTitleH" style="margin:0 0 6px">Klusje</h3>
+  <label>Klusje</label><input id="chTitle" placeholder="Bijv. Tafel dekken">
+  <label>Op welke dagen</label><div id="chDays" class="row" style="flex-wrap:wrap;gap:8px"></div>
+  <label>Wie</label><div id="chWho" class="row" style="flex-wrap:wrap;gap:8px"></div>
+  <label>Bij meerdere personen</label><select id="chRot"><option value="none">Iedereen doet het</option><option value="day">Wisselen per dag</option><option value="week">Wisselen per week</option></select>
+  <div class="row" style="gap:8px"><div style="flex:1"><label>Sterren</label><select id="chStars"><option value="1">⭐ 1</option><option value="2">⭐⭐ 2</option><option value="3">⭐⭐⭐ 3</option><option value="4">⭐⭐⭐⭐ 4</option><option value="5">⭐⭐⭐⭐⭐ 5</option></select></div><div style="flex:1"><label>Tijd (optioneel)</label><input id="chTime" type="time"></div></div>
+  <div class="row" style="gap:8px"><div style="flex:1"><label>Vanaf (optioneel)</label><input id="chFrom" type="date"></div><div style="flex:1"><label>Tot en met (optioneel)</label><input id="chTo" type="date"></div></div>
+  <div id="chMsg" class="small" style="color:#b34d4d;margin-top:6px"></div>
+  <div class="row" style="margin-top:14px"><button class="danger hidden" id="chDel">Wissen</button><button class="secondary" id="chCancel" style="flex:1">Annuleren</button><button class="primary" id="chSave" style="flex:1">Opslaan</button></div></dialog>
+<dialog id="freeDlg"><div class="row between" style="gap:8px"><button class="secondary" id="freePrev" style="padding:5px 12px">‹</button><b id="freeDate" style="text-align:center;flex:1"></b><button class="secondary" id="freeNext" style="padding:5px 12px">›</button></div>
+  <div id="freeWho" style="margin:8px 0"></div><div id="freeBody"></div>
+  <div class="row" style="margin-top:12px"><button class="primary" id="freeClose" style="flex:1">Sluiten</button></div></dialog>
+<dialog id="planDlg"><h3 style="margin:0 0 4px">🍽️ Weekvoorstel</h3><p class="small" style="margin:0 0 6px">Op basis van wat jullie lang niet hebben gegeten en wat je leuk vindt. Op drukke dagen een gerecht dat je de dag ervoor kunt maken. Tik op 🔄 voor een ander gerecht of ✕ om een dag leeg te laten.</p>
+  <div id="planSum" class="small" style="margin-bottom:4px"></div><div id="planList" style="max-height:52vh;overflow:auto"></div><div id="planMsg" class="small" style="color:#b34d4d;margin-top:6px"></div>
+  <div class="row" style="margin-top:12px;gap:8px"><button class="secondary" id="planCancel">Annuleren</button><button class="secondary" id="planAgain">🎲 Opnieuw</button><button class="primary" id="planOk" style="flex:1">In planner zetten</button></div></dialog>
+<dialog id="cookDlg"><div class="row between" style="gap:8px"><h3 id="cookTitle" style="margin:0"></h3><button class="secondary" id="cookClose" style="padding:4px 12px">✕</button></div><div id="cookBody" style="max-height:72vh;overflow:auto"></div></dialog>
+<dialog id="noteDlg"><h3 id="noteTitleH" style="margin:0 0 6px">Notitie</h3><label>Titel</label><input id="noteTitle" placeholder="Bijv. Wifi of Huisarts"><label>Tekst</label><textarea id="noteBody" rows="6"></textarea>
+  <label style="display:flex;gap:8px;align-items:center;justify-content:flex-start"><input type="checkbox" id="notePin" style="width:20px;height:20px;margin:0"> 📌 Vastpinnen in het Vandaag-blok</label>
+  <div id="noteMsg" class="small" style="color:#b34d4d;margin-top:6px"></div>
+  <div class="row" style="margin-top:14px;gap:8px"><button class="danger hidden" id="noteDel">Wissen</button><button class="secondary hidden" id="noteCopy">Kopieer</button><button class="secondary" id="noteCancel" style="flex:1">Annuleren</button><button class="primary" id="noteSave" style="flex:1">Opslaan</button></div></dialog>
 <dialog id="petDlg"><h3 id="petTitle" style="margin:0 0 6px">Huisdier</h3>
   <label>Soort</label><select id="petKind"></select>
   <div class="row" style="gap:10px"><div style="flex:3"><label>Naam</label><input id="petName" placeholder="Bijv. Bram"></div><div style="flex:1"><label>Pictogram</label><input id="petEmoji" maxlength="4"></div></div>
   <label>Notities (optioneel: dierenarts, voer, chip…)</label><textarea id="petNotes" rows="3"></textarea>
+  <div class="row" style="gap:8px"><div style="flex:1"><label>Geboortedatum</label><input id="petBirth" type="date"></div><div style="flex:1"><label>Laatste vaccinatie</label><input id="petVacc" type="date"></div></div>
+  <label>Chipnummer</label><input id="petChip" inputmode="numeric" autocomplete="off">
+  <div class="row" style="gap:8px"><div style="flex:1"><label>Dierenarts</label><input id="petVet"></div><div style="flex:1"><label>Telefoon dierenarts</label><input id="petVetTel" type="tel"></div></div>
+  <label>Verzekering</label><input id="petIns" placeholder="Maatschappij en polisnummer">
   <div id="petMsg" class="small" style="color:#b34d4d;margin-top:6px"></div>
   <div class="row" style="margin-top:14px"><button class="danger hidden" id="petDel">Wissen</button><button class="secondary" id="petCancel" style="flex:1">Annuleren</button><button class="primary" id="petSave" style="flex:1">Opslaan</button></div></dialog>
 <dialog id="ptDlg"><h3 id="ptTitle" style="margin:0 0 6px">Taak</h3>
@@ -258,6 +299,7 @@
   <div id="ptEvery" class="hidden row" style="gap:8px"><div style="flex:1"><label>Elke … dagen</label><input id="ptN" type="number" min="1" value="7"></div><div style="flex:1"><label>Eerste keer op</label><input id="ptFirst" type="date"></div></div>
   <div id="ptOnce" class="hidden"><label>Datum</label><input id="ptDate" type="date"></div>
   <div class="row" style="gap:8px"><div style="flex:1"><label>Van</label><input id="ptFrom" type="time"></div><div style="flex:1"><label>Tot (optioneel)</label><input id="ptTo" type="time"></div></div>
+  <div id="ptRange" class="row" style="gap:8px"><div id="ptStartsBox" style="flex:1"><label>Vanaf datum (optioneel)</label><input id="ptStarts" type="date"></div><div style="flex:1"><label>Tot en met datum (optioneel)</label><input id="ptEnds" type="date"></div></div><p class="small" id="ptRangeHint" style="margin:2px 0 0">Handig voor een kuur: de taak stopt vanzelf na de einddatum.</p>
   <div id="ptSeasonBox" class="hidden"><label>Wanneer?</label><select id="ptSeason"><option value="always">Altijd</option><option value="active">Alleen buiten de winterslaap</option><option value="winter">Alleen tijdens de winterslaap</option></select></div>
   <label>Wie is verantwoordelijk?</label><div id="ptWho" class="row" style="gap:6px;flex-wrap:wrap"></div>
   <label>Bij meerdere personen</label><select id="ptRot"><option value="none">Allemaal verantwoordelijk (samen)</option><option value="day">Om de beurt, per dag wisselen</option><option value="week">Om de beurt, per week wisselen</option></select>
@@ -304,11 +346,14 @@
 <dialog id="dishDlg"><h3 id="dishTitle" style="margin:0 0 6px">Gerecht</h3>
   <label>Naam</label><input id="dishName"><label>Personen</label><input id="dishServ" type="number" min="1" max="12"><label>Beoordeling</label><select id="dishRate"><option value="">Nog geen mening</option><option value="1">👍 Lekker, vaker</option><option value="-1">👎 Liever niet</option></select><label>Kookmoment</label><select id="dishAhead"><option value="0">Vers koken (dezelfde dag)</option><option value="1">🥘 Dag ervoor te maken (oven, blijft warm)</option></select><label>Ingrediënten</label><textarea id="dishIng" rows="8" placeholder="Pasta | 500 g | Jumbo"></textarea>
   <p class="small">Eén per regel: product | hoeveelheid | winkel. Een ~ ervoor = meestal in huis (wordt overgeslagen).</p>
+  <label>Bron (link, optioneel)</label><input id="dishUrl" type="url" placeholder="https://…">
+  <label>Bereidingswijze (één stap per regel)</label><textarea id="dishRecipe" rows="6" placeholder="Oven voorverwarmen op 200 graden&#10;Groente snijden&#10;…"></textarea>
+  <button class="secondary hidden round-button" id="dishCook" style="margin-bottom:8px">👨‍🍳 Kookstand (stap voor stap)</button>
   <button class="secondary hidden round-button" id="dishToList" style="margin-bottom:10px">🛒 Alle ingrediënten op de lijst</button><div class="row"><button class="danger hidden" id="dishDel">Wissen</button><button class="secondary" id="dishCancel" style="flex:1">Annuleren</button><button class="primary" id="dishSave" style="flex:1">Opslaan</button></div></dialog>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const APP_VERSION='28 nov · u (1 bestand)';$('ver').textContent='versie '+APP_VERSION;
+  const APP_VERSION='28 nov · x (1 bestand)';$('ver').textContent='versie '+APP_VERSION;
   document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>window.gpResetApp&&window.gpResetApp());
   const LOGO='data:image/webp;base64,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';
   document.querySelectorAll('[data-logo]').forEach(i=>i.src=LOGO);
@@ -394,7 +439,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   $('resetPassword').onclick=async()=>{const email=$('email').value.trim();if(!email){$('authError').textContent='Vul eerst je e-mailadres in.';return}$('authError').textContent='Bezig met versturen...';const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});$('authError').textContent=error?'Versturen mislukt: '+error.message:'Als dit e-mailadres bekend is, ontvang je een e-mail om je wachtwoord in te stellen. Controleer ook je spam.'};
   $('logout').onclick=()=>sb.auth.signOut();
   $('confirmPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('savePassword').click()});
-  async function start(u){if(started===u.id&&channel){user=u;return}started=u.id;user=u;$('auth').classList.add('hidden');$('setPassword').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('setBtn').classList.remove('hidden');await Promise.all([loadMeals(),loadItems(),loadPurchases(),loadDishes(),loadStd(),loadAgenda()]);loadSD().catch(()=>{});loadPets().catch(()=>{});renderCalendar();renderItems();if(channel)sb.removeChannel(channel);channel=sb.channel('family-live').on('postgres_changes',{event:'*',schema:'public',table:'meal_plans'},later(loadMeals)).on('postgres_changes',{event:'*',schema:'public',table:'shopping_items'},later(loadItems)).on('postgres_changes',{event:'*',schema:'public',table:'shopping_purchases'},later(loadPurchases)).on('postgres_changes',{event:'*',schema:'public',table:'dishes'},later(loadDishes)).on('postgres_changes',{event:'*',schema:'public',table:'standard_items'},later(loadStd)).on('postgres_changes',{event:'*',schema:'public',table:'agenda_items'},later(loadAgenda)).on('postgres_changes',{event:'INSERT',schema:'public',table:'shopping_items'},p=>{if(p.new.created_by!==user.id)toast('🛒 Nieuw op de lijst: '+p.new.name)}).on('postgres_changes',{event:'*',schema:'public',table:'meal_plans'},p=>{if(p.new?.created_by&&p.new.created_by!==user.id)toast('📅 Gepland: '+p.new.meal)}).subscribe();}
+  async function start(u){if(started===u.id&&channel){user=u;return}started=u.id;user=u;$('auth').classList.add('hidden');$('setPassword').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('setBtn').classList.remove('hidden');await Promise.all([loadMeals(),loadItems(),loadPurchases(),loadDishes(),loadStd(),loadAgenda()]);loadSD().catch(()=>{});loadPets().catch(()=>{});loadExtra().catch(()=>{});renderCalendar();renderItems();if(channel)sb.removeChannel(channel);channel=sb.channel('family-live').on('postgres_changes',{event:'*',schema:'public',table:'meal_plans'},later(loadMeals)).on('postgres_changes',{event:'*',schema:'public',table:'shopping_items'},later(loadItems)).on('postgres_changes',{event:'*',schema:'public',table:'shopping_purchases'},later(loadPurchases)).on('postgres_changes',{event:'*',schema:'public',table:'dishes'},later(loadDishes)).on('postgres_changes',{event:'*',schema:'public',table:'standard_items'},later(loadStd)).on('postgres_changes',{event:'*',schema:'public',table:'agenda_items'},later(loadAgenda)).on('postgres_changes',{event:'INSERT',schema:'public',table:'shopping_items'},p=>{if(p.new.created_by!==user.id)toast('🛒 Nieuw op de lijst: '+p.new.name)}).on('postgres_changes',{event:'*',schema:'public',table:'meal_plans'},p=>{if(p.new?.created_by&&p.new.created_by!==user.id)toast('📅 Gepland: '+p.new.meal)}).subscribe();}
   function fail(e){$('syncStatus').textContent='Let op: '+(e?.message||'Er ging iets mis.');}
   async function fetchAll(mk){const out=[];for(let f=0;f<100000;f+=1000){const r=await mk().range(f,f+999);if(r.error)return r;out.push(...(r.data||[]));if((r.data||[]).length<1000)break}return {data:out,error:null}}
   async function loadMeals(){const {data,error}=await fetchAll(()=>sb.from('meal_plans').select('*').order('meal_date'));if(error){fail(error);return}meals={};(data||[]).forEach(x=>meals[x.meal_date]=x);renderCalendar();updateSelected();renderToday()}
@@ -404,7 +449,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   function updateSelected(){const k=dateKey(selected),m=meals[k];$('selectedDate').textContent=selected.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('mealInput').value=m?.meal||'';$('mealStatus').textContent=m?'Opgeslagen':'Nog geen maaltijd gepland';$('deleteMeal').classList.toggle('hidden',!m);renderMealDish()}
   $('prevMonth').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);renderCalendar()};$('nextMonth').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);renderCalendar()};
   $('saveMeal').onclick=async()=>{const meal=$('mealInput').value.trim();if(!meal){$('mealStatus').textContent='Vul eerst een maaltijd in.';return}const k=dateKey(selected);const {error}=await sb.from('meal_plans').upsert({meal_date:k,meal,created_by:user.id},{onConflict:'meal_date'});if(error)fail(error);else{await loadMeals();$('mealStatus').textContent='Opgeslagen ✓';await autoFill([k])}};
-  $('deleteMeal').onclick=async()=>{const {error}=await sb.from('meal_plans').delete().eq('meal_date',dateKey(selected));if(error)fail(error);else loadMeals()};
+  $('deleteMeal').onclick=async()=>{const old=meals[dateKey(selected)];const {error}=await sb.from('meal_plans').delete().eq('meal_date',dateKey(selected));if(error)fail(error);else{await loadMeals();if(old)undoRow('meal_plans',old,loadMeals,'🗑️ Maaltijd verwijderd')}};
   const storeRank = name => {
     const n=(name||'').trim().toLowerCase();
     if(n==='koopman')return 0;
@@ -453,9 +498,8 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
           const down=document.createElement('button');down.className='move';down.textContent='↓';down.title='Omlaag';down.onclick=()=>moveItem(it,1);
           const del=document.createElement('button');del.className='danger';del.textContent='×';del.title='Verwijderen';
           del.onclick=async()=>{
-            if(!confirm('Dit product definitief verwijderen?'))return;
             const {error}=await sb.from('shopping_items').delete().eq('id',it.id);
-            if(error)fail(error);else await loadItems();
+            if(error)fail(error);else{await loadItems();undoRow('shopping_items',it,loadItems,'🗑️ '+(it.name||'Product')+' verwijderd')}
           };
           actions.append(edit,up,down,del);li.append(cb,main,actions);list.append(li);
         });
@@ -538,20 +582,23 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
     btn.disabled=true;btn.textContent='Bezig…';
     const stop=(m,e)=>{btn.disabled=false;btn.textContent='Afronden';alert(m+'\n\nMelding van Supabase: '+(e&&e.message||e)+'\n\nDraai dan supabase_beveiliging.sql en supabase_update.sql opnieuw in de SQL Editor.')};
     try{
+      let pid=[];
       if(rows.length){
         if(!PCOLKNOWN)await loadPurchases();
-        let r=await sb.from('shopping_purchases').insert(rows.map(pw));
+        let r=await sb.from('shopping_purchases').insert(rows.map(pw)).select('id');
         if(r.error){ // fallback: alleen de basiskolommen
           const slim=rows.map(x=>({product_name:x.product_name,quantity:x.quantity,created_by:x.created_by}));
-          const r2=await sb.from('shopping_purchases').insert(slim);
+          const r2=await sb.from('shopping_purchases').insert(slim).select('id');
           if(r2.error){stop('Aankopen opslaan mislukt, er is niets verwijderd.',r.error);return}
-        }
+          pid=(r2.data||[]).map(x=>x.id)
+        }else pid=(r.data||[]).map(x=>x.id);
       }
       const del=await sb.from('shopping_items').delete().in('id',done.map(x=>x.id));
       if(del.error){stop('Aankopen zijn opgeslagen, maar de lijst kon niet worden opgeruimd.',del.error);return}
       $('doneDlg').close();btn.disabled=false;btn.textContent='Afronden';
       await Promise.all([loadItems(),loadPurchases()]);
-      toast('✅ '+rows.length+' aankopen vastgelegd'+(done.length>rows.length?', '+(done.length-rows.length)+' overgeslagen':''));
+      const undoDone=pid.length===rows.length?async()=>{await sb.from('shopping_purchases').delete().in('id',pid);const {error}=await sb.from('shopping_items').insert(done);if(error)fail(error);await Promise.all([loadItems(),loadPurchases()])}:null;
+      toast('✅ '+rows.length+' aankopen vastgelegd'+(done.length>rows.length?', '+(done.length-rows.length)+' overgeslagen':''),undoDone);
     }catch(e){stop('Afronden mislukt.',e)}
   };
 
@@ -647,12 +694,17 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   async function loadAgenda(){
     const {data,error}=await fetchAll(()=>sb.from('agenda_items').select('*').order('id'));
     if(error){$('agBox').innerHTML=`<p class="small">Agenda laden lukt niet: ${escapeHtml(error.message||'onbekende fout')}. Ontbreekt de tabel? Voer supabase_agenda.sql uit.</p>`;return}
-    agReal=data||[];agenda=agReal.concat(petVirt);renderAgenda();renderWeek();
+    agReal=data||[];agMerge();renderAgenda();renderWeek();
   }
+  let vacs=[],vacVirt=[],VACDB=false,chores=[],choreVirt=[],CHDB=false,chLog=[],CHLOG=false,extraCh=null,fnotes=[],NTDB=false;
+  function agMerge(){agenda=agReal.concat(petVirt,vacVirt)}
+  const vacHit=(a,k)=>vacs.some(v=>k>=v.starts_on&&k<=v.ends_on&&(v.kinds||[]).includes(a.kind)&&(a.people||[]).length>0&&a.people.every(x=>(v.people||[]).includes(x)));
   const LATE='18:15';
   function agOcc(a,d){
     if(a.pet)return petOcc(a,d);
     const k=dateKey(d);
+    if(a.vac)return a.on_date===k;
+    if(vacs.length&&vacHit(a,k))return false;
     if((a.skip_dates||[]).includes(k))return false;
     if(a.on_date)return a.on_date===k;
     if(a.starts_on&&k<a.starts_on)return false;
@@ -677,7 +729,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   function cookAhead(d){const m=meals[dateKey(d)];return m&&typeof m.cook_ahead==='boolean'?m.cook_ahead:agLate(d).length>0}
   function agRow(a,k){
     const ppl=a.people||[],t=a.start_time?agFmt(a.start_time)+(a.end_time?'–'+agFmt(a.end_time):''):'';
-    return `<div class="agrow" data-agedit="${a.id}" data-agdate="${k}"><span class="agbar" style="background:${pcol(ppl[0])}"></span><div class="product-main"><div class="product-name">${a.pet&&petDone(a,k)?'✅':KINDS[a.kind]?KINDS[a.kind][0]:'📌'} ${escapeHtml(a.title)}</div><div class="product-meta">${t?t+' · ':''}${ppl.map(p=>`<span class="agdot" style="background:${pcol(p)}"></span>${escapeHtml(p)} `).join('')}</div></div></div>`;
+    return `<div class="agrow" data-agedit="${a.id}" data-agdate="${k}"><span class="agbar" style="background:${pcol(ppl[0])}"></span><div class="product-main"><div class="product-name">${a.pet&&petDone(a,k)?(petSkip(a,k)?'⏭':'✅'):KINDS[a.kind]?KINDS[a.kind][0]:'📌'} ${escapeHtml(a.title)}</div><div class="product-meta">${t?t+' · ':''}${ppl.map(p=>`<span class="agdot" style="background:${pcol(p)}"></span>${escapeHtml(p)} `).join('')}</div></div></div>`;
   }
   let agView='list',agMOff=0,agSel=dateKey(new Date());
   const toMin=t=>{const x=String(t).split(':');return +x[0]*60+ +x[1]};
@@ -814,8 +866,8 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   };
   $('agDel').onclick=async()=>{
     if(!agEdit||!confirm(agEdit.title+(agEdit.on_date?'':' (alle herhalingen)')+' wissen?'))return;
-    const {error}=await sb.from('agenda_items').delete().eq('id',agEdit.id);
-    $('agDlg').close();if(error)fail(error);else await loadAgenda();
+    const old=agEdit;const {error}=await sb.from('agenda_items').delete().eq('id',agEdit.id);
+    $('agDlg').close();if(error)fail(error);else{await loadAgenda();undoRow('agenda_items',old,loadAgenda,'🗑️ '+old.title+' verwijderd')}
   };
   $('agBox').onclick=async e=>{
     const t=e.target.closest('button,[data-agedit],[data-agadd],[data-agday]');if(!t)return;const d=t.dataset;
@@ -828,7 +880,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
       agOff=Math.round((a-b)/864e5);agView='week';renderAgenda();return;
     }
     if(d.agadd){openAg(null,d.agadd,'d');return}
-    if(d.agedit){if(String(d.agedit).startsWith('pet:')){{const pa=String(d.agedit).split(':');if(pa[1]==='per')perOpen(pa[2]);else petTaskOpen(pa[1])}return}openAg(agenda.find(a=>String(a.id)===d.agedit),d.agdate);return}
+    if(d.agedit){if(String(d.agedit).startsWith('vac:')){const v=vacs.find(x=>String(x.id)===String(d.agedit).split(':')[1]);if(v)vacOpen(v);return}if(String(d.agedit).startsWith('pet:')){{const pa=String(d.agedit).split(':');if(pa[1]==='per')perOpen(pa[2]);else if(pa[1]==='bd')petOpen(pets.find(x=>String(x.id)===pa[2]));else petTaskOpen(pa[1])}return}openAg(agenda.find(a=>String(a.id)===d.agedit),d.agdate);return}
     if(d.agseed){const {error}=await sb.from('agenda_items').insert({title:'Hardlopen',kind:'sport',people:['Michel'],weekdays:[6,7],created_by:user.id});if(error)fail(error);else await loadAgenda()}
   };
 
@@ -871,6 +923,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
     t.forEach(x=>x.selected=val);renderStd();renderWeek();
     const {error}=await sb.from('standard_items').update({selected:val}).in('id',t.map(x=>x.id));
     if(error){fail(error);loadStd()}
+    else if(t.length>1||store!=null)toast((val?'☑ ':'☐ ')+t.length+' producten '+(val?'aangevinkt':'uitgevinkt'),async()=>{t.forEach(x=>x.selected=!val);renderStd();renderWeek();const r=await sb.from('standard_items').update({selected:!val}).in('id',t.map(x=>x.id));if(r.error){fail(r.error);loadStd()}});
   }
   $('stdAllOff').onclick=()=>stdSetAll(false);$('stdAllOn').onclick=()=>stdSetAll(true);
   $('stdList').addEventListener('click',e=>{const b=e.target.closest('[data-all]');if(b)stdSetAll(b.dataset.all==='on',b.dataset.st)});
@@ -895,8 +948,8 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   };
   $('stdDel').onclick=async()=>{
     if(!editingStd||!confirm(editingStd.name+' uit de standaardlijst halen?'))return;
-    const {error}=await sb.from('standard_items').delete().eq('id',editingStd.id);
-    $('stdDlg').close();if(error)fail(error);else await loadStd();
+    const old=editingStd;const {error}=await sb.from('standard_items').delete().eq('id',editingStd.id);
+    $('stdDlg').close();if(error)fail(error);else{await loadStd();undoRow('standard_items',old,loadStd,'🗑️ '+old.name+' verwijderd')}
   };
   $('stdPush').onclick=async()=>{
     const open=new Set(items.filter(x=>!x.completed).map(x=>norm(x.name))),todo=std.filter(x=>x.selected&&!open.has(norm(x.name)));
@@ -979,8 +1032,8 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   };
   $('buyDel').onclick=async()=>{
     if(!editingBuy||!confirm(editingBuy.product_name+' uit de historie wissen?'))return;
-    const {error}=await sb.from('shopping_purchases').delete().eq('id',editingBuy.id);
-    $('buyDlg').close();if(error)fail(error);else await loadPurchases();
+    const old=editingBuy;const {error}=await sb.from('shopping_purchases').delete().eq('id',editingBuy.id);
+    $('buyDlg').close();if(error)fail(error);else{await loadPurchases();const {created_at,...rest}=old;undoRow('shopping_purchases',pw({...rest,created_at}),loadPurchases,'🗑️ '+(old.product_name||'Aankoop')+' gewist')}
   };
 
   // ---------- Looproute, delen, offline, back-up ----------
@@ -1027,6 +1080,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
   let shopStore=null,wake=null;
   $('persons').value=persons;$('persons').onchange=()=>{persons=Math.max(1,+$('persons').value||4);lsSet('gp_persons',persons)};
   const scaleQty=(q,f)=>!q||f===1?q:q.replace(/^\d+([.,]\d+)?/,n=>String(Math.round(parseFloat(n.replace(',','.'))*f*10)/10).replace('.',','));
+  function undoRow(tb,row,reload,msg){toast(msg,async()=>{const {error}=await sb.from(tb).insert(row);if(error)fail(error);else await reload()})}
   function toast(t,undo){const e=document.createElement('div');e.textContent=t;if(undo){const b=document.createElement('button');b.textContent='Ongedaan maken';b.style.cssText='margin-left:12px;background:#fff;color:#24364b;border-radius:8px;padding:6px 10px;white-space:nowrap';b.onclick=()=>{e.remove();undo()};e.append(b)}e.style.cssText='position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#24364b;color:#fff;padding:10px 14px;border-radius:12px;z-index:99;width:max-content;max-width:92vw;font-size:14px;box-shadow:0 6px 20px #0004';document.body.append(e);setTimeout(()=>e.remove(),undo?8000:4000)}
   function eatStats(d){const t=dateKey(new Date());let last=null,n=0;Object.values(meals).forEach(m=>{if(norm(m.meal)===norm(d.name)&&m.meal_date<=t){n++;if(!last||m.meal_date>last)last=m.meal_date}});return {n,days:last?Math.round((Date.now()-new Date(last+'T12:00'))/864e5):999}}
   const eatInfo=d=>{const e=eatStats(d);return e.n?`laatst ${e.days} dagen geleden · ${e.n}× gegeten`:'nog niet gegeten'};
@@ -1036,23 +1090,6 @@ try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>
     const eat=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5),f=a=>a.map(x=>escapeHtml(x[0])+' ('+x[1]+'×)').join(', ')||'–';
     $('insights').innerHTML=buy.length||eat.length?`<strong>📊 Inzicht</strong><br>Meest gekocht: ${f(buy)}<br>Meest gegeten: ${f(eat)}`:'';
   }
-  $('weekPlan').onclick=async()=>{ // lang niet gegeten + 👍 telt extra; late dagen krijgen alleen gerechten die je de dag ervoor kunt maken
-    const days=planDays().filter(d=>!meals[dateKey(d)]);
-    if(!days.length){alert('Alle dagen van deze periode zijn al gepland.');return}
-    const pool=dishes.filter(d=>d.rating!==-1&&norm(d.name)!=='vaste boodschappen').map(d=>({d,s:Math.min(eatStats(d).days,60)/60+(d.rating===1?.5:0)+Math.random()*.3})).sort((a,b)=>b.s-a.s);
-    if(!pool.length){alert('Voeg eerst gerechten toe op het tabblad Gerechten.');return}
-    const used=new Set(dishes.filter(d=>{const t=new Date();t.setHours(12,0,0,0);return planDays().some(x=>meals[dateKey(x)]&&norm(meals[dateKey(x)].meal)===norm(d.name))}).map(d=>d.id)),plan=[],skipped=[];
-    const take=need=>{const i=pool.findIndex(p=>!used.has(p.d.id)&&(!need||p.d.make_ahead));if(i<0)return null;used.add(pool[i].d.id);return pool[i].d};
-    const info=days.map(d=>({d,late:agLate(d).length>0}));
-    info.filter(x=>x.late).forEach(x=>{const g=take(true);g?plan.push({date:dateKey(x.d),meal:g.name,late:true}):skipped.push(x.d)});
-    info.filter(x=>!x.late).forEach(x=>{const g=take(false);if(g)plan.push({date:dateKey(x.d),meal:g.name})});
-    plan.sort((a,b)=>a.date.localeCompare(b.date));
-    if(!plan.length){alert('Geen gerechten beschikbaar. Markeer onder Gerechten welke je de dag ervoor kunt maken.');return}
-    const fd=k=>new Date(k+'T12:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'short'});
-    if(!confirm('Weekvoorstel:\n\n'+plan.map(p=>'• '+fd(p.date)+': '+p.meal+(p.late?' 🥘 (dag ervoor koken)':'')).join('\n')+(skipped.length?'\n\nGeen gerecht “dag ervoor te maken” beschikbaar voor: '+skipped.map(d=>fd(dateKey(d))).join(', ')+'. Markeer meer gerechten met 🥘 onder Gerechten.':'')+'\n\nIn de planner zetten?'))return;
-    const {error}=await sb.from('meal_plans').insert(plan.map(p=>({meal_date:p.date,meal:p.meal,created_by:user.id})));
-    if(error)fail(error);else{await loadMeals();await autoFill(plan.map(p=>p.date))}
-  };
   function splitList(t,smart){ // komma, ;, +, &, " en " of nieuwe regel; bij smart ook losse woorden (herkende producten blijven samen: "geraspte kaas")
     const parts=t.replace(/(\d),(\d)/g,'$1\u0001$2').split(/\s*(?:[,;\n+&]|\sen\s)\s*/i).map(x=>x.trim().replace(/\u0001/g,',')).filter(Boolean);
     if(parts.length>1||!smart||!/\s/.test(t.trim()))return parts;
@@ -1167,7 +1204,7 @@ Paprika | 2 | Markt
   }
   function renderDishes(){
     $('dishEmpty').classList.toggle('hidden',dishes.length>0);
-    $('dishList').innerHTML=dishes.map(d=>`<div class="predrow" data-dish="${d.id}" style="cursor:pointer;border-top:1px solid var(--line)"><div class="product-main"><div class="product-name">${escapeHtml(d.name)}</div><div class="product-meta">${escapeHtml(d.ingredients.map(i=>i.name).join(', '))||'Nog geen ingrediënten'}<br>${eatInfo(d)}</div></div><span class="badge">${d.make_ahead?'🥘 ':''}${d.rating===1?'👍':d.rating===-1?'👎':''} ${d.ingredients.length}</span><button class="secondary" title="Wijzigen">✎</button></div>`).join('');
+    $('dishList').innerHTML=dishes.map(d=>`<div class="predrow" data-dish="${d.id}" style="cursor:pointer;border-top:1px solid var(--line)"><div class="product-main"><div class="product-name">${escapeHtml(d.name)}</div><div class="product-meta">${escapeHtml(d.ingredients.map(i=>i.name).join(', '))||'Nog geen ingrediënten'}<br>${eatInfo(d)}</div></div><span class="badge">${d.recipe?'📖 ':''}${d.make_ahead?'🥘 ':''}${d.rating===1?'👍':d.rating===-1?'👎':''} ${d.ingredients.length}</span><button class="secondary" title="Wijzigen">✎</button></div>`).join('');
     $('dishSuggestions').innerHTML=dishes.map(d=>`<option value="${escapeHtml(d.name)}">`).join('');
     renderMealDish();
   }
@@ -1176,14 +1213,14 @@ Paprika | 2 | Markt
     const m=meals[dateKey(selected)],box=$('mealDish');if(!box)return;
     if(!m){box.innerHTML='';return}
     const d=dishFor(m.meal);
-    box.innerHTML=d&&d.ingredients.length?`🛒 ${d.ingredients.length} ingrediënten bekend voor ${escapeHtml(d.name)}. <a href="#" id="mealToList">Op de lijst zetten</a>`:'Nog geen ingrediënten bij dit gerecht. <a href="#" id="newDishLink">Toevoegen</a>';
+    box.innerHTML=d&&d.ingredients.length?`🛒 ${d.ingredients.length} ingrediënten bekend voor ${escapeHtml(d.name)}. <a href="#" id="mealToList">Op de lijst zetten</a> · <a href="#" id="mealCook">👨‍🍳 Kookstand</a>`:'Nog geen ingrediënten bij dit gerecht. <a href="#" id="newDishLink">Toevoegen</a>';
     const a=$('newDishLink');if(a)a.onclick=e=>{e.preventDefault();openDish(d,m.meal)};
-    const t=$('mealToList');if(t)t.onclick=e=>{e.preventDefault();dishToList(d)};
+    const t=$('mealToList');if(t)t.onclick=e=>{e.preventDefault();dishToList(d)};const ck=$('mealCook');if(ck)ck.onclick=e=>{e.preventDefault();cookOpen(d)};
   }
   function openDish(d,name){
     editingDish=d||null;$('dishTitle').textContent=d?'Gerecht wijzigen':'Nieuw gerecht';
-    $('dishName').value=d?d.name:(name||'');$('dishIng').value=d?fmtIng(d.ingredients):'';$('dishServ').value=d?.servings||4;$('dishRate').value=d?.rating??'';$('dishAhead').value=d?.make_ahead?'1':'0';
-    $('dishDel').classList.toggle('hidden',!d);$('dishToList').classList.toggle('hidden',!d);$('dishDlg').showModal();
+    $('dishName').value=d?d.name:(name||'');$('dishIng').value=d?fmtIng(d.ingredients):'';$('dishServ').value=d?.servings||4;$('dishRate').value=d?.rating??'';$('dishAhead').value=d?.make_ahead?'1':'0';$('dishUrl').value=d?.source_url||'';$('dishRecipe').value=d?.recipe||'';
+    $('dishCook').classList.toggle('hidden',!d);$('dishDel').classList.toggle('hidden',!d);$('dishToList').classList.toggle('hidden',!d);$('dishDlg').showModal();
   }
   $('dishList').onclick=e=>{const r=e.target.closest('[data-dish]');if(r)openDish(dishes.find(d=>String(d.id)===r.dataset.dish))};
   $('addDish').onclick=()=>openDish();
@@ -1191,13 +1228,16 @@ Paprika | 2 | Markt
   $('dishSave').onclick=async()=>{
     const name=$('dishName').value.trim();if(!name)return;
     const row={name,ingredients:parseIng($('dishIng').value),servings:+$('dishServ').value||4,rating:$('dishRate').value===''?null:+$('dishRate').value,make_ahead:$('dishAhead').value==='1'};
-    const {error}=await(editingDish?sb.from('dishes').update(row).eq('id',editingDish.id):sb.from('dishes').insert({...row,created_by:user.id}));
-    $('dishDlg').close();if(error)fail(error);else await loadDishes();
+    const rx={recipe:$('dishRecipe').value.trim()||null,source_url:$('dishUrl').value.trim()||null},hasRx=rx.recipe||rx.source_url||(editingDish&&'recipe' in editingDish);
+    const sv=o=>editingDish?sb.from('dishes').update(o).eq('id',editingDish.id):sb.from('dishes').insert({...o,created_by:user.id});
+    let {error}=await sv(hasRx?{...row,...rx}:row),warn='';
+    if(error&&hasRx&&/column|schema/i.test(error.message)){({error}=await sv(row));warn='Het recept en de link zijn niet opgeslagen. Draai eerst supabase_gezin_extra.sql in Supabase.'}
+    $('dishDlg').close();if(error)fail(error);else await loadDishes();if(warn)alert(warn);
   };
   $('dishDel').onclick=async()=>{
     if(!editingDish||!confirm(editingDish.name+' wissen?'))return;
-    const {error}=await sb.from('dishes').delete().eq('id',editingDish.id);
-    $('dishDlg').close();if(error)fail(error);else await loadDishes();
+    const old=editingDish;const {error}=await sb.from('dishes').delete().eq('id',editingDish.id);
+    $('dishDlg').close();if(error)fail(error);else{await loadDishes();undoRow('dishes',old,loadDishes,'🗑️ '+old.name+' gewist')}
   };
   $('seedDishes').onclick=async()=>{
     const rows=SEED.split('# ').filter(Boolean).map(b=>{const [n,...l]=b.split('\n');return {name:n.trim(),ingredients:parseIng(l.join('\n')),created_by:user.id}});
@@ -1552,7 +1592,7 @@ Paprika | 2 | Markt
   }
 
   // ---------- Back-up buiten Supabase ----------
-  const BK_TABLES=['dishes','standard_items','shopping_items','shopping_purchases','meal_plans','agenda_items','sourdough_recipes','pets','pet_tasks','pet_log','pet_metrics','pet_periods'];
+  const BK_TABLES=['dishes','standard_items','shopping_items','shopping_purchases','meal_plans','agenda_items','sourdough_recipes','pets','pet_tasks','pet_log','pet_metrics','pet_periods','vacations','chores','chore_log','family_notes'];
   const BK_LOCAL=['gp_sd','gp_aghide','gp_dismissed','gp_persons','gp_walk','gp_auto'];
   function bkLast(){const t=lsGet('gp_lastbackup');const el=$('bkLast');if(!el)return;
     if(!t){el.textContent='Nog geen back-up gemaakt op dit apparaat.';el.style.color='#b34d4d';return}
@@ -1579,7 +1619,7 @@ Paprika | 2 | Markt
     for(const tb of BK_TABLES){const rows=o.tabellen[tb];if(!rows||!rows.length)continue;
       for(let i=0;i<rows.length;i+=200){const {error}=await sb.from(tb).upsert(rows.slice(i,i+200),{onConflict:'id'});if(error){fout.push(tb+': '+error.message);break}}}
     if(o.lokaal)Object.entries(o.lokaal).forEach(([k,v])=>{if(BK_LOCAL.includes(k))lsSet(k,v)});
-    await Promise.all([loadMeals(),loadItems(),loadPurchases(),loadDishes(),loadStd(),loadAgenda(),loadSD(),loadPets()]);
+    await Promise.all([loadMeals(),loadItems(),loadPurchases(),loadDishes(),loadStd(),loadAgenda(),loadSD(),loadPets(),loadExtra()]);
     m.textContent=fout.length?'Deels teruggezet. Mislukt: '+fout.join(' | '):'✅ Teruggezet.'};
   bkLast();
 
@@ -1595,20 +1635,32 @@ Paprika | 2 | Markt
     const box=$('todayBox');if(!box)return;
     const d=new Date();d.setHours(12,0,0,0);const k=dateKey(d),tm=new Date(d);tm.setDate(d.getDate()+1);
     const m=meals[k],mt=meals[dateKey(tm)];
-    const ev=agOn(d).filter(a=>!a.pet),pt=agenda.filter(a=>a.pet&&!a.ev&&agOcc(a,d)&&(a.people||[]).length).sort((a,b)=>String(a.start_time||'99').localeCompare(String(b.start_time||'99')));
+    const me=lsGet('gp_me')||'',mine=a=>!me||(a.people||[]).includes(me);
+    const ev=agOn(d).filter(a=>!a.pet&&mine(a)),pt=agenda.filter(a=>a.pet&&!a.ev&&agOcc(a,d)&&(a.people||[]).length&&mine(a)).sort((a,b)=>String(a.start_time||'99').localeCompare(String(b.start_time||'99')));
     const open=items.filter(x=>!x.completed).length;
     let h=`<div style="background:#eef5fc;border-radius:14px;padding:12px 14px;margin:10px 0 14px"><b>☀️ Vandaag · ${d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})}</b>`;
-    h+=`<div style="margin-top:8px">🍽️ ${m&&m.meal?'<b>'+escapeHtml(m.meal)+'</b>'+(cookAhead(d)?' <span class="small">· gisteren gekookt, staat klaar</span>':''):'<span class="small">Nog geen maaltijd gepland</span>'}</div>`;
+    h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="small">👤 Mijn dag:</span>${[['','Iedereen','#64748b'],...PEOPLE.map(([n,c])=>[n,n,c])].map(([v,l,c])=>`<button class="secondary" data-me="${v}" style="padding:3px 10px;font-size:12px;border:2px solid ${c};${me===v?'background:'+c+';color:#fff':''}">${l}</button>`).join('')}</div>`;
+    vacs.filter(v=>k>=v.starts_on&&k<=v.ends_on&&(!me||!(v.people||[]).length||v.people.includes(me))).forEach(v=>{h+=`<div style="margin-top:8px">🏖️ <b>${escapeHtml(v.name)}</b> <span class="small">· t/m ${escapeHtml(mtDate(v.ends_on))}</span></div>`});
+    h+=`<div style="margin-top:8px">🍽️ ${m&&m.meal?'<b>'+escapeHtml(m.meal)+'</b>'+(dishFor(m.meal)&&(dishFor(m.meal).recipe||dishFor(m.meal).ingredients.length)?' <button class="secondary" data-cook="'+escapeHtml(m.meal)+'" style="padding:2px 9px;font-size:12px">👨‍🍳 Kook</button>':'')+(cookAhead(d)?' <span class="small">· gisteren gekookt, staat klaar</span>':''):'<span class="small">Nog geen maaltijd gepland</span>'}</div>`;
     if(mt&&mt.meal&&cookAhead(tm))h+=`<div style="margin-top:4px">👨‍🍳 <b>Vanavond koken voor morgen:</b> ${escapeHtml(mt.meal)}</div>`;
     h+=`<div style="margin-top:8px">${ev.length?ev.map(a=>`<div class="small" style="margin:2px 0"><span class="agdot" style="background:${pcol((a.people||[])[0])}"></span><b>${a.start_time?agFmt(a.start_time)+' ':''}</b>${escapeHtml(a.title)} · ${escapeHtml((a.people||[]).join(', '))}</div>`).join(''):'<span class="small">📅 Geen vaste afspraken vandaag</span>'}</div>`;
     if(pt.length)h+=`<div style="margin-top:8px"><b>🐾 Huisdieren</b>${pt.map(a=>`<label style="display:flex;gap:10px;align-items:flex-start;justify-content:flex-start;text-align:left;margin:8px 0;font-size:14px;color:inherit"><input style="width:22px;height:22px;flex:none;margin:1px 0 0;padding:0" type="checkbox" data-ptdone="${petTid(a)}" data-who="${escapeHtml((a.people||[]).join(' + '))}" ${petDone(a,k)?'checked':''} ${PETLOG?'':'disabled'}><span style="flex:1;min-width:0"><span class="agdot" style="background:${pcol((a.people||[])[0])}"></span>${a.start_time?'<b>'+agFmt(a.start_time)+'</b> ':''}${escapeHtml(a.title)} <span class="small">· ${escapeHtml((a.people||[]).join(' + '))}</span>${todayBtn(a)}</span></label>`).join('')}${PETLOG?'':'<div class="small" style="color:#b34d4d">Afvinken kan zodra je het nieuwe supabase_huisdieren.sql hebt gedraaid.</div>'}</div>`;
-    h+=`<div style="margin-top:8px"><button class="secondary" data-goto="shopping" style="padding:6px 12px">🛒 ${open?open+(open===1?' product':' producten')+' op de lijst':'Lijst is leeg'}</button></div>`;
+    if(PETLOG){const miss=[];for(let i=1;i<=3;i++){const dd=new Date(d);dd.setDate(d.getDate()-i);const kk=dateKey(dd);agenda.filter(a=>a.pet&&!a.ev&&(a.people||[]).length&&mine(a)&&agOcc(a,dd)&&(!a.created||kk>=a.created)&&!petDone(a,kk)).forEach(a=>miss.push({a,kk,i}))}
+      if(miss.length)h+=`<div style="margin-top:10px;padding:8px 10px;background:#fff1f0;border-radius:10px"><b>⚠️ Gemist (${miss.length})</b>${miss.map(m=>`<div style="margin:6px 0;font-size:14px"><span class="small">${m.i===1?'gisteren':mtDate(m.kk)}</span> ${m.a.start_time?'<b>'+agFmt(m.a.start_time)+'</b> ':''}${escapeHtml(m.a.title)} <span class="small">· ${escapeHtml((m.a.people||[]).join(' + '))}</span><div style="margin-top:4px"><button class="secondary" data-pmiss="${petTid(m.a)}|${m.kk}|${escapeHtml((m.a.people||[]).join(' + '))}|do" style="padding:3px 9px;font-size:12px">✓ Alsnog gedaan</button> <button class="secondary" data-pmiss="${petTid(m.a)}|${m.kk}|${escapeHtml((m.a.people||[]).join(' + '))}|skip" style="padding:3px 9px;font-size:12px">⏭ Overslaan</button></div></div>`).join('')}</div>`}
+    if(NTDB&&fnotes.some(n=>n.pinned))h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${fnotes.filter(n=>n.pinned).map(n=>`<button class="secondary" data-note="${n.id}" style="padding:3px 10px;font-size:12px">📌 ${escapeHtml(n.title)}</button>`).join('')}</div>`;
+    agenda.filter(a=>a.pet&&a.yearly&&agOcc(a,d)).forEach(a=>{h+=`<div style="margin-top:8px">🎂 <b>${escapeHtml(a.title.replace(': 🎂 jarig',''))}</b> is vandaag jarig!</div>`});
+    if(CHDB){const cs=choreVirt.filter(c=>petOcc(c,d)&&mine(c)).sort((a,b)=>String(a.start_time||'99').localeCompare(String(b.start_time||'99')));
+      if(cs.length)h+=`<div style="margin-top:10px"><b>🧹 Klusjes</b>${cs.map(c=>`<label style="display:flex;gap:10px;align-items:flex-start;justify-content:flex-start;text-align:left;margin:8px 0;font-size:14px;color:inherit"><input style="width:22px;height:22px;flex:none;margin:1px 0 0;padding:0" type="checkbox" data-chdone="${c.cid}|${escapeHtml(c.people[0])}|${c.stars}" ${chDone(c.cid,k,c.people[0])?'checked':''} ${CHLOG?'':'disabled'}><span style="flex:1;min-width:0"><span class="agdot" style="background:${pcol(c.people[0])}"></span>${c.start_time?'<b>'+agFmt(c.start_time)+'</b> ':''}${escapeHtml(c.title)} <span class="small">· ${escapeHtml(c.people[0])} · ${'⭐'.repeat(c.stars)}</span></span></label>`).join('')}<div class="small" style="margin-top:4px">Deze week: ${me?escapeHtml(me)+' ⭐'+chStars(me,wkStart()):starsLine()}</div></div>`}
+    {const g=new Map();for(let i=0;i<7;i++){const dd=new Date(d);dd.setDate(d.getDate()+i);overlapsOn(dd).filter(o=>!me||o.people.includes(me)).forEach(o=>{const key=[o.x.a.id,o.y.a.id].sort().join('|');if(!g.has(key))g.set(key,{o,days:[]});g.get(key).days.push({k:dateKey(dd),i})})}
+      const ovl=[...g.values()].sort((x,y)=>x.days[0].i-y.days[0].i);
+      if(ovl.length)h+=`<div style="margin-top:10px;padding:8px 10px;background:#fff1f0;border-radius:10px"><b>⚠️ Overlappende afspraken (${ovl.length})</b>${ovl.slice(0,3).map(x=>`<div class="small" style="margin-top:4px"><b>${x.days[0].i===0?'vandaag':escapeHtml(mtDate(x.days[0].k))}</b>${x.days.length>1?' <span>(+ '+(x.days.length-1)+' andere '+(x.days.length===2?'dag':'dagen')+' deze week)</span>':''}: ${ovTxt(x.o)}</div>`).join('')}${ovl.length>3?'<div class="small">… en '+(ovl.length-3)+' meer</div>':''}<div class="small" style="margin-top:4px">Tik op “Wie is vrij?” voor een overzicht per dag.</div></div>`}
+    h+=`<div style="margin-top:8px"><button class="secondary" data-goto="shopping" style="padding:6px 12px">🛒 ${open?open+(open===1?' product':' producten')+' op de lijst':'Lijst is leeg'}</button> <button class="secondary" data-free="1" style="padding:6px 12px">🕒 Wie is vrij?</button></div>`;
     const last=lsGet('gp_lastbackup'),dis=lsGet('gp_bkdismiss'),days=last?Math.floor((Date.now()-new Date(last))/864e5):null,dd=dis?Math.floor((Date.now()-new Date(dis))/864e5):99;
     if((days===null||days>30)&&dd>7&&(purchases.length||dishes.length||std.length))h+=`<div style="margin-top:10px;padding:8px 10px;background:#fff4e5;border-radius:10px" class="small">💾 ${days===null?'Er is nog geen back-up gemaakt op dit apparaat.':'Je laatste back-up is '+days+' dagen oud.'} <button class="secondary" data-goto="settings" style="padding:4px 10px;margin-left:4px">Back-up maken</button> <button class="secondary" data-goto="later" style="padding:4px 10px">Later</button></div>`;
     box.innerHTML=h+'</div>';
   }
-  $('todayBox').addEventListener('change',e=>{const c=e.target.closest('[data-ptdone]');if(c)petToggle(c.dataset.ptdone,dateKey(new Date()),c.dataset.who,c.checked)});
-  $('todayBox').addEventListener('click',e=>{const m=e.target.closest('[data-mt]');if(m){const [pid,k]=m.dataset.mt.split('|');petPageId=pid;mtOpen(pid,k);return}const b=e.target.closest('[data-goto]');if(!b)return;const g=b.dataset.goto;
+  $('todayBox').addEventListener('change',e=>{const cd=e.target.closest('[data-chdone]');if(cd){const [cid,who,st]=cd.dataset.chdone.split('|');chToggle(cid,dateKey(new Date()),who,+st,cd.checked);return}const c=e.target.closest('[data-ptdone]');if(c)petToggle(c.dataset.ptdone,dateKey(new Date()),c.dataset.who,c.checked)});
+  $('todayBox').addEventListener('click',e=>{const ck=e.target.closest('[data-cook]');if(ck){cookOpen(dishFor(ck.dataset.cook));return}const nb=e.target.closest('[data-note]');if(nb){noteOpen(fnotes.find(n=>String(n.id)===nb.dataset.note));return}const fb=e.target.closest('[data-free]');if(fb){freeOpen();return}const mb=e.target.closest('[data-me]');if(mb){lsSet('gp_me',mb.dataset.me);renderToday();return}const pm=e.target.closest('[data-pmiss]');if(pm){const [tid,kk,who,op]=pm.dataset.pmiss.split('|');petToggle(tid,kk,op==='skip'?'⏭ overgeslagen':who,true);toast(op==='skip'?'⏭ Overgeslagen':'✅ Genoteerd',()=>petToggle(tid,kk,who,false));return}const m=e.target.closest('[data-mt]');if(m){const [pid,k]=m.dataset.mt.split('|');petPageId=pid;mtOpen(pid,k);return}const b=e.target.closest('[data-goto]');if(!b)return;const g=b.dataset.goto;
     if(g==='settings')$('setBtn').click();else if(g==='later'){lsSet('gp_bkdismiss',new Date().toISOString());renderToday()}else document.querySelector('.tab[data-tab="'+g+'"]').click()});
   // ---------- Huisdieren + instellingen ----------
   let petPer=[],PETPER=false,petChP=null,perEditId=null,petLog=[],PETLOG=false,petMx=[],PETMX=false,petChL=null,petChM=null,petPageId=null,mtEditId=null,pets=[],petTasks=[],PETDB=false,PETCHK=false,agReal=[],petVirt=[],petCh=null,petEditId=null,ptEditId=null;
@@ -1620,6 +1672,7 @@ Paprika | 2 | Markt
   const dn=k=>{const [y,m,d]=String(k).slice(0,10).split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
   function petOcc(a,d){
     const k=dateKey(d);
+    if(a.yearly)return k.slice(5)===a.yearly;
     if(a.starts_on&&k<a.starts_on)return false;
     if(a.ends_on&&k>a.ends_on)return false;
     if(a.hib){const inH=a.hib.some(h=>k>=h[0]&&k<=h[1]);if(a.season==='active'&&inH)return false;if(a.season==='winter'&&!inH)return false}
@@ -1636,13 +1689,14 @@ Paprika | 2 | Markt
     petVirt=[];
     petTasks.forEach(t=>{const pet=pets.find(p=>p.id===t.pet_id);if(!pet)return;
       const ppl=(t.people||[]).filter(Boolean);if(!ppl.length)return;
-      const base={pet:true,kind:'huisdier',title:pet.name+': '+t.title,weekdays:t.weekdays,every:t.every_days,on_date:t.on_date,starts_on:t.starts_on,ends_on:t.ends_on,start_time:t.start_time,end_time:t.end_time,anchor:t.starts_on||String(t.created_at||'2026-01-05').slice(0,10),season:t.season||'always',hib:petHib(pet.id)};
+      const base={pet:true,kind:'huisdier',title:pet.name+': '+t.title,weekdays:t.weekdays,every:t.every_days,on_date:t.on_date,starts_on:t.starts_on,ends_on:t.ends_on,start_time:t.start_time,end_time:t.end_time,anchor:t.starts_on||String(t.created_at||'2026-01-05').slice(0,10),season:t.season||'always',hib:petHib(pet.id),created:String(t.created_at||'').slice(0,10)};
       if(t.rotate&&t.rotate!=='none'&&ppl.length>1)ppl.forEach((p,i)=>petVirt.push({...base,id:'pet:'+t.id+':'+i,people:[p],rot:{mode:t.rotate,n:ppl.length,i}}));
       else petVirt.push({...base,id:'pet:'+t.id,people:ppl})});
     petPer.forEach(r=>{const pet=pets.find(p=>p.id===r.pet_id);if(!pet)return;const all=PEOPLE.map(x=>x[0]),nm=r.kind==='winterslaap'?'Winterslaap':r.kind;
       petVirt.push({pet:true,ev:true,kind:'huisdier',id:'pet:per:'+r.id+':s',title:pet.name+': ❄️ '+nm+' begint',on_date:r.starts_on,people:all});
       if(r.ends_on)petVirt.push({pet:true,ev:true,kind:'huisdier',id:'pet:per:'+r.id+':e',title:pet.name+': ☀️ '+nm+' eindigt',on_date:r.ends_on,people:all})});
-    agenda=agReal.concat(petVirt);
+    pets.forEach(p=>{if(p.birthday)petVirt.push({pet:true,ev:true,kind:'huisdier',id:'pet:bd:'+p.id,title:p.name+': 🎂 jarig',yearly:String(p.birthday).slice(5,10),people:PEOPLE.map(x=>x[0])})});
+    agMerge();
   }
   const petHib=id=>petPer.filter(r=>r.pet_id===id&&r.kind==='winterslaap').map(r=>[r.starts_on,r.ends_on||'9999-12-31']);
   const petAsleep=(id,k)=>petHib(id).some(h=>k>=h[0]&&k<=h[1]);
@@ -1650,7 +1704,7 @@ Paprika | 2 | Markt
     if(!sb||!user)return;
     const a=await sb.from('pets').select('*').order('created_at'),b=await sb.from('pet_tasks').select('*').order('start_time');
     PETCHK=true;
-    if(a.error||b.error){PETDB=false;pets=[];petTasks=[];petVirt=[];agenda=agReal.concat([]);renderPets();renderAgenda();return}
+    if(a.error||b.error){PETDB=false;pets=[];petTasks=[];petVirt=[];agMerge();renderPets();renderAgenda();return}
     PETDB=true;pets=a.data||[];petTasks=b.data||[];petBuild();
     const c=await sb.from('pet_log').select('*').gte('on_date',dateKey(new Date(Date.now()-90*864e5)));PETLOG=!c.error;petLog=c.data||[];
     const mx=await fetchAll(()=>sb.from('pet_metrics').select('*').order('on_date').order('id'));PETMX=!mx.error;petMx=mx.data||[];
@@ -1664,6 +1718,7 @@ Paprika | 2 | Markt
   }
   const petTid=a=>String(a.id).split(':')[1];
   const petDone=(a,k)=>petLog.some(l=>l.task_id===petTid(a)&&l.on_date===k);
+  const petSkip=(a,k)=>petLog.some(l=>l.task_id===petTid(a)&&l.on_date===k&&String(l.done_by||'').startsWith('⏭'));
   async function petToggle(tid,k,who,on){
     if(!PETLOG)return;
     petLog=petLog.filter(l=>!(l.task_id===tid&&l.on_date===k));if(on)petLog.push({task_id:tid,on_date:k,done_by:who});renderToday();renderAgenda();
@@ -1684,26 +1739,30 @@ Paprika | 2 | Markt
     if(!PETDB){box.innerHTML=PETCHK?'<p class="small" style="color:#b34d4d">⚠ Huisdieren zijn nog niet aangezet. Draai <b>supabase_huisdieren.sql</b> één keer in de Supabase SQL Editor en herlaad de app.</p>':'<p class="small">Laden…</p>';return}
     box.innerHTML=(pets.length?pets.map(p=>{const ts=petTasks.filter(t=>t.pet_id===p.id).sort((a,b)=>String(a.start_time||'99').localeCompare(String(b.start_time||'99')));
       return `<div style="border:1px solid var(--line,#dbe4ee);border-radius:14px;padding:12px;margin:10px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${escapeHtml(p.emoji||'🐾')} ${escapeHtml(p.name)}</b><button class="secondary" data-petedit="${p.id}" style="padding:5px 10px">✏️</button></div>
-      ${petAsleep(p.id,dateKey(new Date()))?'<div class="small" style="margin-top:4px">❄️ Winterslaap loopt</div>':''}${p.notes?`<div class="small" style="white-space:pre-wrap;margin-top:4px">${escapeHtml(p.notes)}</div>`:''}
+      ${petAsleep(p.id,dateKey(new Date()))?'<div class="small" style="margin-top:4px">❄️ Winterslaap loopt</div>':''}${petPassHtml(p)}${p.notes?`<div class="small" style="white-space:pre-wrap;margin-top:4px">${escapeHtml(p.notes)}</div>`:''}
       <div style="margin-top:8px">${ts.length?ts.map(t=>`<div data-ptedit="${t.id}" style="padding:8px 0;border-top:1px solid #e6edf5;cursor:pointer"><div><b>${escapeHtml(t.title)}</b></div><div class="small">${escapeHtml(petWhen(t))}</div><div class="small">${petWho(t)}</div>${(()=>{const l=petLog.filter(x=>x.task_id===t.id).sort((a,b)=>b.on_date.localeCompare(a.on_date))[0];return l?`<div class="small">✅ Laatst gedaan: ${new Date(l.on_date+'T12:00:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})}${l.done_by?' ('+escapeHtml(l.done_by)+')':''}</div>`:''})()}</div>`).join(''):'<p class="small">Nog geen taken.</p>'}</div>
-      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="secondary" data-ptnew="${p.id}">+ Taak</button><button class="secondary" data-pttpl="${p.id}">✨ Standaardtaken</button><button class="secondary" data-ptcare="${p.id}">🩺 Controles</button><button class="secondary" data-ptdata="${p.id}">📊 Gegevens</button></div></div>`}).join(''):'<p class="small">Nog geen huisdieren.</p>')+'<button class="primary" id="petNew" style="margin-top:6px">+ Huisdier toevoegen</button>';
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="secondary" data-ptnew="${p.id}">+ Taak</button><button class="secondary" data-pttpl="${p.id}">✨ Standaardtaken</button><button class="secondary" data-ptcare="${p.id}">🩺 Controles</button><button class="secondary" data-ptdata="${p.id}">📊 Gegevens</button><button class="secondary" data-ptcard="${p.id}">🧾 Oppaskaart</button></div></div>`}).join(''):'<p class="small">Nog geen huisdieren.</p>')+'<button class="primary" id="petNew" style="margin-top:6px">+ Huisdier toevoegen</button>';
   }
   // huisdier-dialoog
   $('petKind').innerHTML=Object.entries(PET_KINDS).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join('');
   $('petKind').onchange=()=>{const cur=$('petEmoji').value.trim();if(!cur||Object.values(PET_KINDS).some(v=>v[0]===cur))$('petEmoji').value=PET_KINDS[$('petKind').value][0]};
-  function petOpen(p){petEditId=p?p.id:null;$('petTitle').textContent=p?'Huisdier bewerken':'Huisdier toevoegen';$('petKind').value=p?(p.kind||'overig'):'hond';$('petName').value=p?p.name:'';$('petEmoji').value=p?p.emoji:PET_KINDS.hond[0];$('petNotes').value=p?(p.notes||''):'';$('petMsg').textContent='';$('petDel').classList.toggle('hidden',!p);$('petDlg').showModal()}
+  function petOpen(p){petEditId=p?p.id:null;$('petTitle').textContent=p?'Huisdier bewerken':'Huisdier toevoegen';$('petKind').value=p?(p.kind||'overig'):'hond';$('petName').value=p?p.name:'';$('petEmoji').value=p?p.emoji:PET_KINDS.hond[0];$('petNotes').value=p?(p.notes||''):'';$('petBirth').value=p&&p.birthday||'';$('petVacc').value=p&&p.vacc_date||'';$('petChip').value=p&&p.chip||'';$('petVet').value=p&&p.vet_name||'';$('petVetTel').value=p&&p.vet_phone||'';$('petIns').value=p&&p.insurance||'';$('petMsg').textContent='';$('petDel').classList.toggle('hidden',!p);$('petDlg').showModal()}
   $('petCancel').onclick=()=>$('petDlg').close();
   $('petSave').onclick=async()=>{const name=$('petName').value.trim();if(!name){$('petMsg').textContent='Geef je huisdier een naam.';return}
     const row={name,kind:$('petKind').value,emoji:$('petEmoji').value.trim()||PET_KINDS[$('petKind').value][0],notes:$('petNotes').value.trim()||null};
-    const r=petEditId?await sb.from('pets').update(row).eq('id',petEditId):await sb.from('pets').insert({...row,created_by:user.id});
+    const pass={birthday:$('petBirth').value||null,vacc_date:$('petVacc').value||null,chip:$('petChip').value.trim()||null,vet_name:$('petVet').value.trim()||null,vet_phone:$('petVetTel').value.trim()||null,insurance:$('petIns').value.trim()||null};
+    const cur=petEditId&&pets.find(x=>x.id===petEditId),hasPass=Object.values(pass).some(Boolean)||(cur&&'chip' in cur);
+    const save=o=>petEditId?sb.from('pets').update(o).eq('id',petEditId):sb.from('pets').insert({...o,created_by:user.id});
+    let r=await save(hasPass?{...row,...pass}:row),warn='';
+    if(r.error&&hasPass&&/column|schema/i.test(r.error.message)){r=await save(row);warn='De paspoortgegevens zijn niet opgeslagen. Draai eerst supabase_gezin_extra.sql in Supabase.'}
     if(r.error){$('petMsg').textContent='Opslaan mislukt: '+r.error.message;return}
-    $('petDlg').close();await loadPets()};
+    $('petDlg').close();await loadPets();if(warn)alert(warn)};
   $('petDel').onclick=async()=>{const p=pets.find(x=>x.id===petEditId);if(!p||!confirm(p.name+' en alle taken verwijderen?'))return;
     const {error}=await sb.from('pets').delete().eq('id',p.id);if(error){$('petMsg').textContent='Wissen mislukt: '+error.message;return}$('petDlg').close();await loadPets()};
   // taak-dialoog
   $('ptDays').innerHTML=WD.map((n,i)=>`<label class="chk" style="display:inline-flex;gap:4px;align-items:center;margin:0"><input type="checkbox" data-d="${i+1}">${n}</label>`).join('');
   $('ptWho').innerHTML=PEOPLE.map(([n,c])=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0;padding:6px 10px;border-radius:999px;border:2px solid ${c}"><input type="checkbox" data-who="${n}"><span style="color:${c};font-weight:600">${n}</span></label>`).join('');
-  const ptRepShow=()=>{const v=$('ptRep').value;$('ptDays').classList.toggle('hidden',v!=='wd');$('ptEvery').classList.toggle('hidden',v!=='ev');$('ptOnce').classList.toggle('hidden',v!=='on')};
+  const ptRepShow=()=>{const v=$('ptRep').value;$('ptDays').classList.toggle('hidden',v!=='wd');$('ptEvery').classList.toggle('hidden',v!=='ev');$('ptOnce').classList.toggle('hidden',v!=='on');$('ptRange').classList.toggle('hidden',v==='on');$('ptRangeHint').classList.toggle('hidden',v==='on');$('ptStartsBox').classList.toggle('hidden',v!=='wd')};
   $('ptRep').onchange=ptRepShow;
   function ptOpen(t,petId){
     ptEditId=t?t.id:null;$('ptTitle').textContent=t?'Taak bewerken':'Taak toevoegen';
@@ -1712,7 +1771,7 @@ Paprika | 2 | Markt
     $('ptRep').value=t?(t.on_date?'on':t.every_days?'ev':'wd'):'wd';
     document.querySelectorAll('#ptDays [data-d]').forEach(c=>c.checked=t?(t.weekdays||[]).includes(+c.dataset.d):true);
     $('ptN').value=t&&t.every_days||7;$('ptFirst').value=t&&t.starts_on||dateKey(new Date());$('ptDate').value=t&&t.on_date||dateKey(new Date());
-    $('ptFrom').value=t?agFmt(t.start_time):'';$('ptTo').value=t?agFmt(t.end_time):'';
+    $('ptFrom').value=t?agFmt(t.start_time):'';$('ptTo').value=t?agFmt(t.end_time):'';$('ptStarts').value=t&&t.weekdays?(t.starts_on||''):'';$('ptEnds').value=t&&t.ends_on||'';
     document.querySelectorAll('#ptWho [data-who]').forEach(c=>c.checked=t?(t.people||[]).includes(c.dataset.who):false);
     $('ptRot').value=t&&t.rotate||'none';{const pp=pets.find(x=>x.id===$('ptPet').value);$('ptSeasonBox').classList.toggle('hidden',!(pp&&(pp.kind==='schildpad'||petPer.some(r=>r.pet_id===pp.id)||(t&&t.season&&t.season!=='always'))));$('ptSeason').value=t&&t.season||'always'}$('ptMsg').textContent='';$('ptDel').classList.toggle('hidden',!t);ptRepShow();$('ptDlg').showModal();
   }
@@ -1722,17 +1781,19 @@ Paprika | 2 | Markt
     const title=$('ptName').value.trim(),rep=$('ptRep').value,people=[...document.querySelectorAll('#ptWho [data-who]:checked')].map(c=>c.dataset.who),days=[...document.querySelectorAll('#ptDays [data-d]:checked')].map(c=>+c.dataset.d);
     const err=m=>{$('ptMsg').textContent=m};
     if(!title)return err('Geef de taak een naam.');if(!people.length)return err('Kies wie verantwoordelijk is.');
-    const row={pet_id:$('ptPet').value,title,people,rotate:people.length>1?$('ptRot').value:'none',start_time:$('ptFrom').value||null,end_time:$('ptTo').value||null,weekdays:null,every_days:null,on_date:null,starts_on:null};
+    const row={pet_id:$('ptPet').value,title,people,rotate:people.length>1?$('ptRot').value:'none',start_time:$('ptFrom').value||null,end_time:$('ptTo').value||null,weekdays:null,every_days:null,on_date:null,starts_on:null,ends_on:null};
     {const sv=$('ptSeason').value,cur=ptEditId&&petTasks.find(x=>x.id===ptEditId);if(sv!=='always'||(cur&&'season' in cur))row.season=sv}
-    if(rep==='wd'){if(!days.length)return err('Kies minstens één dag.');row.weekdays=days}
-    else if(rep==='ev'){const n=parseInt($('ptN').value);if(!(n>=1))return err('Vul in om de hoeveel dagen.');if(!$('ptFirst').value)return err('Kies de eerste datum.');row.every_days=n;row.starts_on=$('ptFirst').value}
+    if(rep!=='on'){row.ends_on=$('ptEnds').value||null;if(row.ends_on&&rep==='wd'&&$('ptStarts').value&&row.ends_on<$('ptStarts').value)return err('De einddatum ligt voor de begindatum.')}
+    if(rep==='wd'){if(!days.length)return err('Kies minstens één dag.');row.weekdays=days;row.starts_on=$('ptStarts').value||null}
+    else if(rep==='ev'){const n=parseInt($('ptN').value);if(!(n>=1))return err('Vul in om de hoeveel dagen.');if(!$('ptFirst').value)return err('Kies de eerste datum.');if(row.ends_on&&row.ends_on<$('ptFirst').value)return err('De einddatum ligt voor de eerste datum.');row.every_days=n;row.starts_on=$('ptFirst').value}
     else{if(!$('ptDate').value)return err('Kies een datum.');row.on_date=$('ptDate').value}
     const r=ptEditId?await sb.from('pet_tasks').update(row).eq('id',ptEditId):await sb.from('pet_tasks').insert({...row,created_by:user.id});
     if(r.error)return err('Opslaan mislukt: '+r.error.message);
     $('ptDlg').close();await loadPets()};
   $('ptDel').onclick=async()=>{if(!confirm('Deze taak wissen?'))return;const {error}=await sb.from('pet_tasks').delete().eq('id',ptEditId);if(error){$('ptMsg').textContent='Wissen mislukt: '+error.message;return}$('ptDlg').close();await loadPets()};
   $('petBox').addEventListener('click',async e=>{
-    const t=e.target.closest('[data-petedit],[data-ptedit],[data-ptnew],[data-pttpl],[data-ptcare],[data-ptdata],#petNew');if(!t)return;
+    const t=e.target.closest('[data-petedit],[data-ptedit],[data-ptnew],[data-pttpl],[data-ptcare],[data-ptdata],[data-ptcard],#petNew');if(!t)return;
+    if(t.dataset.ptcard)return cardOpen(t.dataset.ptcard);
     if(t.id==='petNew')return petOpen(null);
     if(t.dataset.petedit)return petOpen(pets.find(p=>p.id===t.dataset.petedit));
     if(t.dataset.ptedit)return petTaskOpen(t.dataset.ptedit);
@@ -1873,9 +1934,209 @@ Paprika | 2 | Markt
     perOpen(a.dataset.perid||null,a.dataset.perpet)});
   // instellingen-pagina
   const PANELS=['calendarPanel','shoppingPanel','dishesPanel','histPanel','stdPanel','agPanel','sdPanel'];
-  $('setBtn').onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));PANELS.forEach(i=>$(i).classList.add('hidden'));$('petPage').classList.add('hidden');$('setPanel').classList.remove('hidden');$('setVer').textContent='Versie '+APP_VERSION;renderPets();bkLast();window.scrollTo(0,0)};
+  $('setBtn').onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));PANELS.forEach(i=>$(i).classList.add('hidden'));$('petPage').classList.add('hidden');$('setPanel').classList.remove('hidden');$('setVer').textContent='Versie '+APP_VERSION;renderPets();renderVac();renderChores();renderNotes();bkLast();window.scrollTo(0,0)};
   $('setReset').onclick=()=>{if(window.gpResetApp)window.gpResetApp()};
   document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{$('setPanel').classList.add('hidden');$('petPage').classList.add('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('calendarPanel').classList.toggle('hidden',b.dataset.tab!=='calendar');$('shoppingPanel').classList.toggle('hidden',b.dataset.tab!=='shopping');$('dishesPanel').classList.toggle('hidden',b.dataset.tab!=='dishes');$('histPanel').classList.toggle('hidden',b.dataset.tab!=='history');$('stdPanel').classList.toggle('hidden',b.dataset.tab!=='std');$('agPanel').classList.toggle('hidden',b.dataset.tab!=='agenda');$('sdPanel').classList.toggle('hidden',b.dataset.tab!=='sd');if(b.dataset.tab==='sd')renderSD()});
+  // ---------- Gezin extra: paspoort, oppaskaart, vakanties, klusjes, samen vrij, weekvoorstel ----------
+  const esc=escapeHtml;
+  const longD=k=>new Date(k+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+  function petAge(b){const t=new Date(),d=new Date(b+'T12:00:00');let y=t.getFullYear()-d.getFullYear();if(t.getMonth()<d.getMonth()||(t.getMonth()===d.getMonth()&&t.getDate()<d.getDate()))y--;return y}
+  function petPassLines(p,link){const o=[];
+    if(p.birthday){const a=petAge(p.birthday);o.push('🎂 Geboren: '+longD(p.birthday)+(a>=0?' ('+(a<1?'jonger dan 1 jaar':a+' jaar')+')':''))}
+    if(p.vacc_date)o.push('💉 Laatste vaccinatie: '+longD(p.vacc_date));
+    if(p.chip)o.push('🔖 Chipnummer: '+esc(p.chip));
+    if(p.vet_name||p.vet_phone){const tel=String(p.vet_phone||'').trim();o.push('🩺 Dierenarts: '+esc(p.vet_name||'')+(tel?(p.vet_name?' · ':'')+(link?`<a href="tel:${esc(tel.replace(/[^\d+]/g,''))}">${esc(tel)}</a>`:esc(tel)):''))}
+    if(p.insurance)o.push('🛡️ Verzekering: '+esc(p.insurance));
+    return o}
+  const petPassHtml=p=>{const l=petPassLines(p,true);return l.length?`<div class="small" style="margin-top:6px;line-height:1.6">${l.join('<br>')}</div>`:''};
+  function cardOpen(id){const p=pets.find(x=>x.id===id);if(!p)return;
+    const ts=petTasks.filter(t=>t.pet_id===id).sort((a,b)=>String(a.start_time||'99').localeCompare(String(b.start_time||'99')));
+    const seas=t=>t.season==='winter'?' <i>(alleen tijdens winterslaap)</i>':t.season==='active'?' <i>(niet tijdens winterslaap)</i>':'';
+    const pl=petPassLines(p,true);
+    $('cardBody').innerHTML=`<h1 style="margin:0 0 4px">${esc(p.emoji||'🐾')} Oppaskaart ${esc(p.name)}</h1>
+      ${petAsleep(id,dateKey(new Date()))?'<p>❄️ <b>In winterslaap.</b> Eten is niet nodig; volg de taken die hieronder met winterslaap zijn gemarkeerd.</p>':''}
+      ${pl.length?'<p style="line-height:1.7">'+pl.join('<br>')+'</p>':''}
+      ${p.notes?'<h3 style="margin:14px 0 4px">Goed om te weten</h3><p style="white-space:pre-wrap;margin:0">'+esc(p.notes)+'</p>':''}
+      <h3 style="margin:14px 0 4px">Taken</h3>
+      <table>${ts.length?ts.map(t=>`<tr><td style="width:26px">☐</td><td><b>${esc(t.title)}</b>${seas(t)}${t.ends_on?' <i>(t/m '+esc(mtDate(t.ends_on))+')</i>':''}</td><td>${esc(petWhen(t))}</td></tr>`).join(''):'<tr><td>Er zijn nog geen taken ingevoerd.</td></tr>'}</table>
+      <h3 style="margin:14px 0 4px">Contact</h3>
+      <p style="line-height:2">Michel / Annemieke: ______________________________<br>Oppas: ______________________ &nbsp; van ____________ tot ____________</p>
+      <p style="font-size:12px;color:#666;margin-top:18px">Afgedrukt op ${esc(longD(dateKey(new Date())))} met GezinsPlanner</p>`;
+    $('cardOv').classList.remove('hidden');$('cardOv').scrollTop=0}
+  $('cardClose').onclick=()=>$('cardOv').classList.add('hidden');
+  $('cardPrint').onclick=()=>window.print();
+  // vakanties
+  let vacEdit=null;
+  function vacBuild(){vacVirt=[];const all=PEOPLE.map(x=>x[0]);vacs.forEach(v=>{const pp=v.people&&v.people.length?v.people:all;
+    vacVirt.push({vac:true,id:'vac:'+v.id,kind:'overig',title:'🏖️ '+v.name+' begint',on_date:v.starts_on,people:pp});
+    if(v.ends_on&&v.ends_on!==v.starts_on)vacVirt.push({vac:true,id:'vac:'+v.id+':e',kind:'overig',title:'🏖️ '+v.name+' (laatste dag)',on_date:v.ends_on,people:pp})});agMerge()}
+  function renderVac(){const b=$('vacBox');if(!b)return;
+    if(!VACDB){b.innerHTML='<p class="small" style="color:#b34d4d">⚠ Draai <b>supabase_gezin_extra.sql</b> één keer in de Supabase SQL Editor om vakanties te gebruiken.</p>';return}
+    const t=dateKey(new Date());
+    b.innerHTML=(vacs.length?vacs.map(v=>`<div data-vacedit="${v.id}" style="padding:8px 0;border-top:1px solid #e6edf5;cursor:pointer"><b>${esc(v.name)}</b>${v.ends_on<t?' <span class="small">(voorbij)</span>':v.starts_on<=t?' <span class="small">· loopt nu</span>':''}<div class="small">${esc(mtDate(v.starts_on))} t/m ${esc(mtDate(v.ends_on))} · ${(v.people||[]).length===PEOPLE.length||!(v.people||[]).length?'iedereen':esc(v.people.join(', '))}</div><div class="small">Vrij van: ${esc((v.kinds||[]).map(k=>KINDS[k]?KINDS[k][1]:k).join(', ')||'niets')}</div></div>`).join(''):'<p class="small">Nog geen vakanties.</p>')+'<button class="primary" id="vacNew" style="margin-top:8px">+ Vakantie toevoegen</button>'}
+  function vacChips(){$('vacWho').innerHTML=PEOPLE.map(([n,c])=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0;padding:6px 10px;border-radius:999px;border:2px solid ${c}"><input type="checkbox" data-vw="${n}"><span style="color:${c};font-weight:600">${n}</span></label>`).join('');
+    $('vacKinds').innerHTML=Object.entries(KINDS).filter(([k])=>k!=='huisdier').map(([k,v])=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0;padding:6px 10px;border-radius:999px;border:1px solid #cbd5e1"><input type="checkbox" data-vk="${k}"><span>${v[0]} ${v[1]}</span></label>`).join('')}
+  vacChips();
+  function vacOpen(v){vacEdit=v||null;$('vacTitle').textContent=v?'Vakantie bewerken':'Vakantie toevoegen';$('vacName').value=v?v.name:'';$('vacFrom').value=v?v.starts_on:dateKey(new Date());$('vacTo').value=v?v.ends_on:dateKey(new Date());
+    document.querySelectorAll('#vacWho [data-vw]').forEach(c=>c.checked=v&&v.people&&v.people.length?v.people.includes(c.dataset.vw):true);
+    document.querySelectorAll('#vacKinds [data-vk]').forEach(c=>c.checked=v?(v.kinds||[]).includes(c.dataset.vk):['school','bso','vso'].includes(c.dataset.vk));
+    $('vacMsg').textContent='';$('vacDel').classList.toggle('hidden',!v);$('vacDlg').showModal()}
+  $('vacCancel').onclick=()=>$('vacDlg').close();
+  $('vacSave').onclick=async()=>{const name=$('vacName').value.trim(),from=$('vacFrom').value,to=$('vacTo').value,people=[...document.querySelectorAll('#vacWho [data-vw]:checked')].map(c=>c.dataset.vw),kinds=[...document.querySelectorAll('#vacKinds [data-vk]:checked')].map(c=>c.dataset.vk);
+    const err=m=>{$('vacMsg').textContent=m};
+    if(!name)return err('Geef de vakantie een naam.');if(!from||!to)return err('Kies een begin- en einddatum.');if(to<from)return err('De einddatum ligt voor de begindatum.');if(!people.length)return err('Kies voor wie de vakantie geldt.');if(!kinds.length)return err('Kies wat er vrij is (bijv. School).');
+    const row={name,starts_on:from,ends_on:to,people,kinds};
+    const r=vacEdit?await sb.from('vacations').update(row).eq('id',vacEdit.id):await sb.from('vacations').insert({...row,created_by:user.id});
+    if(r.error)return err('Opslaan mislukt: '+r.error.message);$('vacDlg').close();await loadExtra()};
+  $('vacDel').onclick=async()=>{const old=vacEdit;if(!old)return;const {error}=await sb.from('vacations').delete().eq('id',old.id);if(error){$('vacMsg').textContent='Wissen mislukt: '+error.message;return}$('vacDlg').close();await loadExtra();undoRow('vacations',old,loadExtra,'🗑️ '+old.name+' verwijderd')};
+  $('vacBox').addEventListener('click',e=>{const t=e.target.closest('[data-vacedit],#vacNew');if(!t)return;if(t.id==='vacNew')return vacOpen(null);vacOpen(vacs.find(v=>String(v.id)===t.dataset.vacedit))});
+  // klusjes met sterren
+  let chEdit=null;
+  const wkStart=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d)};
+  const chStars=(who,from)=>chLog.filter(l=>l.person===who&&l.on_date>=from).reduce((s,l)=>s+(+l.stars||0),0);
+  const chDone=(cid,k,who)=>chLog.some(l=>l.chore_id===cid&&l.on_date===k&&l.person===who);
+  const chPeople=()=>PEOPLE.map(x=>x[0]).filter(p=>chores.some(c=>(c.people||[]).includes(p)));
+  const starsLine=()=>{const w=wkStart();return chPeople().map(p=>`<span class="agdot" style="background:${pcol(p)}"></span>${esc(p)} ⭐${chStars(p,w)}`).join(' &nbsp; ')};
+  function choreBuild(){choreVirt=[];chores.forEach(c=>{const ppl=(c.people||[]).filter(Boolean);if(!ppl.length)return;
+    const base={ch:true,cid:c.id,title:c.title,stars:c.stars||1,weekdays:c.weekdays,starts_on:c.starts_on,ends_on:c.ends_on,start_time:c.start_time,anchor:c.starts_on||String(c.created_at||'2026-01-05').slice(0,10),season:'always'};
+    if(c.rotate&&c.rotate!=='none'&&ppl.length>1)ppl.forEach((p,i)=>choreVirt.push({...base,id:'ch:'+c.id+':'+i,people:[p],rot:{mode:c.rotate,n:ppl.length,i}}));
+    else ppl.forEach((p,i)=>choreVirt.push({...base,id:'ch:'+c.id+':'+i,people:[p]}))})}
+  function renderChores(){const b=$('choreBox');if(!b)return;
+    if(!CHDB){b.innerHTML='<p class="small" style="color:#b34d4d">⚠ Draai <b>supabase_gezin_extra.sql</b> één keer in de Supabase SQL Editor om klusjes te gebruiken.</p>';return}
+    const w=wkStart(),m=dateKey(new Date(Date.now()-30*864e5));
+    b.innerHTML=(chPeople().length?`<div style="background:#fff8e1;border-radius:10px;padding:8px 10px;margin:6px 0"><b>⭐ Sterren</b><div class="small" style="margin-top:4px">Deze week: ${starsLine()}</div><div class="small">Laatste 30 dagen: ${chPeople().map(p=>esc(p)+' ⭐'+chStars(p,m)).join(' · ')}</div></div>`:'')
+      +(chores.length?chores.map(c=>{const d=(c.weekdays||[]).slice().sort(),ppl=c.people||[];return `<div data-chedit="${c.id}" style="padding:8px 0;border-top:1px solid #e6edf5;cursor:pointer"><b>${esc(c.title)}</b> <span class="small">${'⭐'.repeat(c.stars||1)}</span><div class="small">${d.length===7?'elke dag':d.map(x=>WD[x-1]).join(', ')}${c.start_time?' · '+agFmt(c.start_time):''}${c.ends_on?' · t/m '+esc(mtDate(c.ends_on)):''}</div><div class="small">${ppl.map(x=>`<span class="agdot" style="background:${pcol(x)}"></span>${esc(x)}`).join(ppl.length>1&&c.rotate&&c.rotate!=='none'?' ↔ ':' + ')}${ppl.length>1&&c.rotate==='day'?' (wisselt per dag)':ppl.length>1&&c.rotate==='week'?' (wisselt per week)':''}</div></div>`}).join(''):'<p class="small">Nog geen klusjes.</p>')
+      +'<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="primary" id="chNew">+ Klusje</button><button class="secondary" id="chTpl">✨ Voorbeelden</button></div>'}
+  $('chDays').innerHTML=WD.map((n,i)=>`<label class="chk" style="display:inline-flex;gap:4px;align-items:center;margin:0"><input type="checkbox" data-cd="${i+1}">${n}</label>`).join('');
+  $('chWho').innerHTML=PEOPLE.map(([n,c])=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0;padding:6px 10px;border-radius:999px;border:2px solid ${c}"><input type="checkbox" data-cw="${n}"><span style="color:${c};font-weight:600">${n}</span></label>`).join('');
+  function chOpen(c){chEdit=c||null;$('chTitleH').textContent=c?'Klusje bewerken':'Klusje toevoegen';$('chTitle').value=c?c.title:'';
+    document.querySelectorAll('#chDays [data-cd]').forEach(x=>x.checked=c?(c.weekdays||[]).includes(+x.dataset.cd):false);
+    document.querySelectorAll('#chWho [data-cw]').forEach(x=>x.checked=c?(c.people||[]).includes(x.dataset.cw):['Naomi','Xander'].includes(x.dataset.cw));
+    $('chRot').value=c&&c.rotate||'none';$('chStars').value=String(c&&c.stars||1);$('chTime').value=c?agFmt(c.start_time):'';$('chFrom').value=c&&c.starts_on||'';$('chTo').value=c&&c.ends_on||'';
+    $('chMsg').textContent='';$('chDel').classList.toggle('hidden',!c);$('chDlg').showModal()}
+  $('chCancel').onclick=()=>$('chDlg').close();
+  $('chSave').onclick=async()=>{const title=$('chTitle').value.trim(),days=[...document.querySelectorAll('#chDays [data-cd]:checked')].map(x=>+x.dataset.cd),people=[...document.querySelectorAll('#chWho [data-cw]:checked')].map(x=>x.dataset.cw);
+    const err=m=>{$('chMsg').textContent=m};
+    if(!title)return err('Geef het klusje een naam.');if(!days.length)return err('Kies minstens één dag.');if(!people.length)return err('Kies wie het doet.');
+    if($('chFrom').value&&$('chTo').value&&$('chTo').value<$('chFrom').value)return err('De einddatum ligt voor de begindatum.');
+    const row={title,weekdays:days,people,rotate:people.length>1?$('chRot').value:'none',stars:+$('chStars').value||1,start_time:$('chTime').value||null,starts_on:$('chFrom').value||null,ends_on:$('chTo').value||null};
+    const r=chEdit?await sb.from('chores').update(row).eq('id',chEdit.id):await sb.from('chores').insert({...row,created_by:user.id});
+    if(r.error)return err('Opslaan mislukt: '+r.error.message);$('chDlg').close();await loadExtra()};
+  $('chDel').onclick=async()=>{const old=chEdit;if(!old||!confirm('Dit klusje en de bijbehorende sterren wissen?'))return;const {error}=await sb.from('chores').delete().eq('id',old.id);if(error){$('chMsg').textContent='Wissen mislukt: '+error.message;return}$('chDlg').close();await loadExtra()};
+  $('choreBox').addEventListener('click',async e=>{const t=e.target.closest('[data-chedit],#chNew,#chTpl');if(!t)return;
+    if(t.id==='chNew')return chOpen(null);if(t.dataset.chedit)return chOpen(chores.find(c=>String(c.id)===t.dataset.chedit));
+    const tpl=[['Tafel dekken',[1,2,3,4,5,6,7],'17:45','day',1],['Vaatwasser uitruimen',[1,2,3,4,5,6,7],'07:30','day',1],['Kamer opruimen',[6],'10:00','none',2],['Prullenbak legen',[3],null,'week',1]].filter(x=>!chores.some(c=>c.title===x[0]));
+    if(!tpl.length){alert('Alle voorbeelden staan er al.');return}
+    if(!confirm('Voorbeeldklusjes voor Naomi en Xander toevoegen?\n\n'+tpl.map(x=>'• '+x[0]+' ('+'⭐'.repeat(x[4])+')').join('\n')+'\n\nTik daarna op een klusje om dagen, personen of sterren aan te passen.'))return;
+    const {error}=await sb.from('chores').insert(tpl.map(x=>({title:x[0],weekdays:x[1],start_time:x[2],people:['Naomi','Xander'],rotate:x[3],stars:x[4],created_by:user.id})));
+    if(error)alert('Toevoegen mislukt: '+error.message);await loadExtra()});
+  async function chToggle(cid,k,who,stars,on){if(!CHLOG)return;
+    chLog=chLog.filter(l=>!(l.chore_id===cid&&l.on_date===k&&l.person===who));if(on)chLog.push({chore_id:cid,on_date:k,person:who,stars});renderToday();renderChores();
+    const r=on?await sb.from('chore_log').insert({chore_id:cid,on_date:k,person:who,stars,created_by:user.id}):await sb.from('chore_log').delete().eq('chore_id',cid).eq('on_date',k).eq('person',who);
+    if(r.error&&r.error.code!=='23505'){alert('Opslaan mislukt: '+r.error.message);await loadExtra()}}
+  async function loadExtra(){
+    if(!sb||!user)return;
+    const v=await sb.from('vacations').select('*').order('starts_on');VACDB=!v.error;vacs=v.data||[];
+    const c=await sb.from('chores').select('*').order('created_at');CHDB=!c.error;chores=c.data||[];
+    if(CHDB){const l=await sb.from('chore_log').select('*').gte('on_date',dateKey(new Date(Date.now()-120*864e5)));CHLOG=!l.error;chLog=l.data||[]}else{CHLOG=false;chLog=[]}
+    const nt=await sb.from('family_notes').select('*').order('created_at');NTDB=!nt.error;fnotes=nt.data||[];
+    vacBuild();choreBuild();
+    if(!extraCh&&(VACDB||CHDB||NTDB)){try{let ch=sb.channel('extra-live');if(VACDB)ch=ch.on('postgres_changes',{event:'*',schema:'public',table:'vacations'},later(loadExtra));if(CHDB)ch=ch.on('postgres_changes',{event:'*',schema:'public',table:'chores'},later(loadExtra));if(CHLOG)ch=ch.on('postgres_changes',{event:'*',schema:'public',table:'chore_log'},later(loadExtra));if(NTDB)ch=ch.on('postgres_changes',{event:'*',schema:'public',table:'family_notes'},later(loadExtra));extraCh=ch.subscribe()}catch(e){}}
+    renderVac();renderChores();renderNotes();renderAgenda();renderWeek();renderToday()}
+  $('choreBox').dataset.ok='1';
+  // samen vrij + overlap
+  const FLO=7*60,FHI=22*60;
+  const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const fmtW=l=>l.length?l.map(x=>hm(x[0])+'–'+hm(x[1])).join(', '):'geen';
+  function busyOf(p,d){return agenda.filter(a=>!a.pet&&!a.vac&&a.start_time&&(a.people||[]).includes(p)&&agOcc(a,d)).map(a=>{const s=toMin(a.start_time);let e=a.end_time?toMin(a.end_time):s+60;if(e<=s)e=1440;return {s,e,a}}).sort((x,y)=>x.s-y.s)}
+  function freeOf(p,d){let cur=FLO;const out=[];busyOf(p,d).forEach(b=>{if(b.s-cur>=30)out.push([cur,Math.min(b.s,FHI)]);cur=Math.max(cur,b.e)});if(FHI-cur>=30)out.push([cur,FHI]);return out.filter(x=>x[1]-x[0]>=30)}
+  function isect(A,B){const o=[];A.forEach(a=>B.forEach(b=>{const s=Math.max(a[0],b[0]),e=Math.min(a[1],b[1]);if(e-s>=30)o.push([s,e])}));return o.sort((x,y)=>x[0]-y[0])}
+  const together=(ps,d)=>ps.length?ps.map(p=>freeOf(p,d)).reduce((a,b)=>isect(a,b)):[];
+  function overlapsOn(d){const m=new Map();
+    PEOPLE.forEach(([p])=>{const b=busyOf(p,d);for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){if(b[j].s>=b[i].e)break;if(b[i].a.id===b[j].a.id)continue;
+      const key=[b[i].a.id,b[j].a.id].sort().join('|');if(!m.has(key))m.set(key,{x:b[i],y:b[j],people:[]});m.get(key).people.push(p)}});
+    return [...m.values()]}
+  const ovTxt=o=>`${esc(o.x.a.title)} (${hm(o.x.s)}–${hm(o.x.e>=1440?1440:o.x.e)}) × ${esc(o.y.a.title)} (${hm(o.y.s)}–${hm(o.y.e>=1440?1440:o.y.e)}) <span class="small">· ${esc(o.people.join(', '))}</span>`;
+  let freeDay=new Date(),freeWho=new Set(PEOPLE.map(x=>x[0]));
+  function freeOpen(){freeDay=new Date();freeDay.setHours(12,0,0,0);freeRender();$('freeDlg').showModal()}
+  function freeRender(){const d=freeDay,k=dateKey(d),sel=PEOPLE.map(x=>x[0]).filter(p=>freeWho.has(p));
+    $('freeDate').textContent=d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+    $('freeWho').innerHTML=PEOPLE.map(([n,c])=>`<button class="secondary" data-fw="${n}" style="padding:4px 10px;font-size:13px;border:2px solid ${c};${freeWho.has(n)?'background:'+c+';color:#fff':''}">${n}</button>`).join(' ');
+    let h=`<div style="margin:8px 0;padding:8px 10px;background:#eef9f0;border-radius:10px"><b>👥 Samen vrij</b> <span class="small">(${esc(sel.join(', ')||'niemand gekozen')})</span><div style="margin-top:2px">${sel.length>1?fmtW(together(sel,d)):'Kies minstens twee personen.'}</div></div>`;
+    h+=PEOPLE.map(([n,c])=>`<div style="margin:4px 0"><span class="agdot" style="background:${c}"></span><b>${n}</b>: ${fmtW(freeOf(n,d))}</div>`).join('');
+    const ov=overlapsOn(d);h+=ov.length?`<div style="margin-top:8px;padding:8px 10px;background:#fff1f0;border-radius:10px"><b>⚠️ Overlap op deze dag</b>${ov.map(o=>'<div style="margin-top:4px">'+ovTxt(o)+'</div>').join('')}</div>`:'<p class="small" style="margin:8px 0 0">Geen overlappende afspraken op deze dag.</p>';
+    if(sel.length>1){const rows=[];for(let i=0;i<14;i++){const dd=new Date(d);dd.setDate(d.getDate()+i);const w=together(sel,dd).filter(x=>x[1]-x[0]>=60);if(w.length)rows.push(`<div style="margin:3px 0"><b>${esc(mtDate(dateKey(dd)))}</b> ${fmtW(w)}</div>`)}
+      h+=`<h4 style="margin:14px 0 4px">📆 Samen minstens 1 uur vrij (14 dagen)</h4>${rows.join('')||'<p class="small">Geen gezamenlijke momenten gevonden.</p>'}`}
+    h+='<p class="small" style="margin-top:10px">Vrij = tussen 07:00 en 22:00, minstens 30 minuten, op basis van afspraken met een starttijd (zonder eindtijd tel ik 1 uur). Reistijd is niet meegerekend.</p>';
+    $('freeBody').innerHTML=h}
+  $('freeClose').onclick=()=>$('freeDlg').close();
+  $('freePrev').onclick=()=>{freeDay.setDate(freeDay.getDate()-1);freeRender()};$('freeNext').onclick=()=>{freeDay.setDate(freeDay.getDate()+1);freeRender()};
+  $('freeBody').addEventListener('click',()=>{});
+  $('freeWho').addEventListener('click',e=>{const b=e.target.closest('[data-fw]');if(!b)return;const n=b.dataset.fw;freeWho.has(n)?freeWho.delete(n):freeWho.add(n);freeRender()});
+  // weekvoorstel met voorvertoning
+  let planSt=null;
+  const fdPlan=k=>new Date(k+'T12:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'short'});
+  const ingSet=d=>new Set((d.ingredients||[]).filter(i=>!i.pantry).map(i=>norm(i.name)));
+  function planShare(){const rs=planSt.rows.filter(r=>r.dish),cnt=new Map();rs.forEach(r=>ingSet(r.dish).forEach(n=>cnt.set(n,(cnt.get(n)||0)+1)));return {cnt,total:cnt.size,shared:[...cnt.values()].filter(v=>v>1).length}}
+  function planMake(){
+    const all=planDays(),days=all.filter(d=>!meals[dateKey(d)]);
+    const pool=dishes.filter(d=>d.rating!==-1&&norm(d.name)!=='vaste boodschappen').map(d=>{const e=eatStats(d);return {d,s:Math.min(e.days,60)/60+(d.rating===1?.5:0)+(e.days<7?-1:0)+Math.random()*.3}}).sort((a,b)=>b.s-a.s);
+    const used=new Set(all.filter(x=>meals[dateKey(x)]).map(x=>norm(meals[dateKey(x)].meal)));
+    const chosen=new Set();
+    const take=need=>{let p=null,bs=-9;pool.forEach(q=>{if(used.has(norm(q.d.name))||(need&&!q.d.make_ahead))return;let sh=0;ingSet(q.d).forEach(n=>{if(chosen.has(n))sh++});const sc=q.s+Math.min(sh,3)*.12;if(sc>bs){bs=sc;p=q}});if(!p)return null;used.add(norm(p.d.name));ingSet(p.d).forEach(n=>chosen.add(n));return p.d};
+    const rows=days.map(d=>({date:dateKey(d),late:agLate(d),dish:null,fb:false}));
+    rows.filter(r=>r.late.length).forEach(r=>{r.dish=take(true)});rows.filter(r=>!r.late.length).forEach(r=>{r.dish=take(false)});
+    return {rows,pool,used,msg:''}}
+  function planSwap(i){const r=planSt.rows[i],cur=r.dish;if(cur)planSt.used.delete(norm(cur.name));
+    let c=planSt.pool.filter(p=>!planSt.used.has(norm(p.d.name))&&p.d!==cur&&(!r.late.length||p.d.make_ahead)),fb=false;
+    if(!c.length&&r.late.length){c=planSt.pool.filter(p=>!planSt.used.has(norm(p.d.name))&&p.d!==cur);fb=true}
+    if(!c.length){if(cur)planSt.used.add(norm(cur.name));planSt.msg='Geen ander gerecht beschikbaar.';return}
+    const pick=c[Math.floor(Math.random()*Math.min(3,c.length))].d;r.dish=pick;r.fb=fb;planSt.used.add(norm(pick.name));planSt.msg=''}
+  function planRender(){const sh=planShare();$('planSum').innerHTML=sh.total?`🛒 ${sh.total} verschillende ingrediënten${sh.shared?' · ♻️ '+sh.shared+' gedeeld tussen gerechten':''}`:'';$('planList').innerHTML=planSt.rows.map((r,i)=>`<div style="padding:8px 0;border-top:1px solid #e6edf5"><div class="small">${esc(fdPlan(r.date))}${r.late.length?' · 🥘 dag ervoor koken ('+esc(r.late[0])+')':''}</div><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0;font-weight:600">${r.dish?esc(r.dish.name)+(r.fb?' <span class="small" style="color:#b34d4d;font-weight:400">⚠ niet als dag-ervoor-gerecht gemarkeerd</span>':''):'<span class="small" style="font-weight:400">Leeg · tik op 🔄 voor een gerecht</span>'}</div><button class="secondary" data-pswap="${i}" style="padding:4px 10px">🔄</button><button class="secondary" data-pdrop="${i}" style="padding:4px 10px">✕</button></div>${r.dish&&(()=>{const o=[...ingSet(r.dish)].filter(n=>sh.cnt.get(n)>1);return o.length?`<div class="small">♻️ deelt ${o.length} ingrediënt${o.length>1?'en':''} met andere dagen</div>`:''})()||''}</div>`).join('');$('planMsg').textContent=planSt.msg||''}
+  $('weekPlan').onclick=()=>{
+    if(!planDays().filter(d=>!meals[dateKey(d)]).length){alert('Alle dagen van deze periode zijn al gepland.');return}
+    if(!dishes.some(d=>d.rating!==-1&&norm(d.name)!=='vaste boodschappen')){alert('Voeg eerst gerechten toe op het tabblad Gerechten.');return}
+    planSt=planMake();planRender();$('planDlg').showModal()};
+  $('planAgain').onclick=()=>{planSt=planMake();planRender()};
+  $('planCancel').onclick=()=>$('planDlg').close();
+  $('planList').addEventListener('click',e=>{const s=e.target.closest('[data-pswap]'),x=e.target.closest('[data-pdrop]');
+    if(s){planSwap(+s.dataset.pswap);planRender()}
+    else if(x){const r=planSt.rows[+x.dataset.pdrop];if(r.dish)planSt.used.delete(norm(r.dish.name));r.dish=null;r.fb=false;planRender()}});
+  $('planOk').onclick=async()=>{const rows=planSt.rows.filter(r=>r.dish);if(!rows.length){$('planMsg').textContent='Er is nog geen gerecht gekozen.';return}
+    $('planOk').disabled=true;const {error}=await sb.from('meal_plans').insert(rows.map(r=>({meal_date:r.date,meal:r.dish.name,created_by:user.id})));$('planOk').disabled=false;
+    if(error){$('planMsg').textContent='Opslaan mislukt: '+error.message;return}
+    $('planDlg').close();await loadMeals();await autoFill(rows.map(r=>r.date))};
+  // ---------- Recept + kookstand, prikbord ----------
+  let cookD=null,cookP=4,cookDone=new Set(),wakeL=null;
+  const recSteps=d=>String(d.recipe||'').split('\n').map(x=>x.trim().replace(/^\d+[.)]\s*/,'')).filter(Boolean);
+  function cookRender(){const d=cookD,f=cookP/(d.servings||4),st=recSteps(d);
+    $('cookTitle').textContent='👨‍🍳 '+d.name;
+    let h=`<div class="row" style="gap:8px;margin:6px 0"><span class="small">Personen:</span><button class="secondary" id="cookMin" style="padding:4px 12px">−</button><b id="cookN">${cookP}</b><button class="secondary" id="cookPlus" style="padding:4px 12px">+</button></div>`;
+    if(/^https?:\/\//i.test(d.source_url||''))h+=`<p style="margin:4px 0"><a href="${esc(d.source_url)}" target="_blank" rel="noopener">🔗 Open het originele recept</a></p>`;
+    h+='<h4 style="margin:10px 0 4px">Ingrediënten</h4>'+((d.ingredients||[]).length?d.ingredients.map((g,i)=>`<div data-ck="i${i}" style="padding:7px 0;border-top:1px solid #e6edf5;cursor:pointer;${cookDone.has('i'+i)?'text-decoration:line-through;opacity:.5':''}"><b>${esc(scaleQty(g.quantity,f)||'')}</b> ${esc(g.name)}${g.pantry?' <span class="small">(meestal in huis)</span>':''}</div>`).join(''):'<p class="small">Geen ingrediënten ingevuld.</p>');
+    h+='<h4 style="margin:12px 0 4px">Bereiding</h4>'+(st.length?st.map((x,i)=>`<div data-ck="s${i}" style="padding:9px 0;border-top:1px solid #e6edf5;cursor:pointer;font-size:16px;line-height:1.45;${cookDone.has('s'+i)?'text-decoration:line-through;opacity:.5':''}"><b>${i+1}.</b> ${esc(x)}</div>`).join(''):'<p class="small">Nog geen bereidingswijze. Voeg die toe bij het gerecht (✎).</p>');
+    $('cookBody').innerHTML=h}
+  async function cookOpen(d){if(!d)return;cookD=d;cookP=+persons||d.servings||4;cookDone=new Set();cookRender();$('cookDlg').showModal();try{if(navigator.wakeLock)wakeL=await navigator.wakeLock.request('screen')}catch(e){}}
+  function cookStop(){$('cookDlg').close();try{wakeL&&wakeL.release()}catch(e){}wakeL=null}
+  $('cookClose').onclick=cookStop;
+  $('cookDlg').addEventListener('close',()=>{try{wakeL&&wakeL.release()}catch(e){}wakeL=null});
+  $('cookBody').addEventListener('click',e=>{if(e.target.closest('#cookMin')){cookP=Math.max(1,cookP-1);cookRender();return}if(e.target.closest('#cookPlus')){cookP=Math.min(24,cookP+1);cookRender();return}
+    const c=e.target.closest('[data-ck]');if(!c)return;const k=c.dataset.ck;cookDone.has(k)?cookDone.delete(k):cookDone.add(k);cookRender()});
+  $('dishCook').onclick=()=>{const d=editingDish;if(d)cookOpen(d)};
+  // prikbord
+  let noteEdit=null;
+  function renderNotes(){const b=$('noteBox');if(!b)return;
+    if(!NTDB){b.innerHTML='<p class="small" style="color:#b34d4d">⚠ Draai <b>supabase_gezin_extra.sql</b> één keer in de Supabase SQL Editor om het prikbord te gebruiken.</p>';return}
+    b.innerHTML=(fnotes.length?fnotes.map(n=>`<div data-noteedit="${n.id}" style="padding:8px 0;border-top:1px solid #e6edf5;cursor:pointer"><b>${n.pinned?'📌 ':''}${esc(n.title)}</b><div class="small" style="white-space:pre-wrap;max-height:3.2em;overflow:hidden">${esc(n.body||'')}</div></div>`).join(''):'<p class="small">Nog geen notities. Handig voor de wifi-code, huisarts, school of polisnummers.</p>')+'<button class="primary" id="noteNew" style="margin-top:8px">+ Notitie</button>'}
+  function noteOpen(n){noteEdit=n||null;$('noteTitleH').textContent=n?'Notitie':'Nieuwe notitie';$('noteTitle').value=n?n.title:'';$('noteBody').value=n&&n.body||'';$('notePin').checked=!!(n&&n.pinned);$('noteMsg').textContent='';$('noteDel').classList.toggle('hidden',!n);$('noteCopy').classList.toggle('hidden',!n);$('noteDlg').showModal()}
+  $('noteCancel').onclick=()=>$('noteDlg').close();
+  $('noteCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('noteBody').value);$('noteMsg').style.color='#2f9e44';$('noteMsg').textContent='Gekopieerd.'}catch(e){$('noteMsg').style.color='#b34d4d';$('noteMsg').textContent='Kopiëren lukt hier niet; selecteer de tekst zelf.'}};
+  $('noteSave').onclick=async()=>{const title=$('noteTitle').value.trim();$('noteMsg').style.color='#b34d4d';if(!title){$('noteMsg').textContent='Geef de notitie een titel.';return}
+    const row={title,body:$('noteBody').value.trim()||null,pinned:$('notePin').checked};
+    const r=noteEdit?await sb.from('family_notes').update(row).eq('id',noteEdit.id):await sb.from('family_notes').insert({...row,created_by:user.id});
+    if(r.error){$('noteMsg').textContent='Opslaan mislukt: '+r.error.message;return}$('noteDlg').close();await loadExtra()};
+  $('noteDel').onclick=async()=>{const old=noteEdit;if(!old)return;const {error}=await sb.from('family_notes').delete().eq('id',old.id);if(error){$('noteMsg').textContent='Wissen mislukt: '+error.message;return}$('noteDlg').close();await loadExtra();undoRow('family_notes',old,loadExtra,'🗑️ '+old.title+' verwijderd')};
+  $('noteBox').addEventListener('click',e=>{const t=e.target.closest('[data-noteedit],#noteNew');if(!t)return;if(t.id==='noteNew')return noteOpen(null);noteOpen(fnotes.find(n=>String(n.id)===t.dataset.noteedit))});
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 })();
 </script>
